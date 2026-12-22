@@ -1,8 +1,8 @@
 # Efficiency register
 
-Base commit is b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71. Numbers refer to the 72-entry Kelvin audit. The first Linux check passed with `cargo check --release --locked --workspace --all-targets`. Release comparisons and regression checks are pending.
+Base commit is b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71. Numbers refer to the 72-entry Kelvin audit. The first Linux check passed with `cargo check --release --locked --workspace --all-targets`. The table below records the scope for each number. See the PR for the final integration checks.
 
-| IDs | Decision | Required comparison |
+| IDs | Decision | Comparison |
 |---|---|---|
 | 1, 5, 9, 18–25 | Reuse queue and tile storage, transfer expression caches together, restrict single-cell probes and filter geometry | exact paths, priorities, via and clearance decisions |
 | 2, 6, 7, 10, 39–44 | Compare complete symbol sources before reuse, borrow tokens, move lists and rows, share static descriptors, avoid repeated ordering | edits and reloads, ERC, malformed input, project trees |
@@ -20,3 +20,36 @@ Base commit is b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71. Numbers refer to the 72
 4. For independent reads in a single design, use one read-only script. For example, return `Array.from({length:10}, () => kelvin.summary("R1"))` from one call. Keep review, revision, save and error boundaries intact.
 13. Retain the original symbolized binaries. On Linux use `strip --strip-all -o dist/kelvin target/release/kelvin` and the same command for kelvin-app in a separate, empty distribution folder. Verify both build IDs with `readelf -n`.
 14. In a dedicated code checkout use `git sparse-checkout set --no-cone '/*' '!/assets/brand/site-concepts/'` to omit 36 optional mockups. Use a full checkout for the site and asset work. No tracked images are deleted.
+
+## Matched release runs
+
+Linux x86-64 at `6bb165196542bda5cb0dc6c9addae9406c82f42c` compared with the base above. Each row measures the complete executable. Workload costs overlap. The host was shared, so small wall-time changes are uncertain. The first build at `80ab550` used 1.88% more instructions for flipped IC and failed the coordinate-limit test. The revised distance calculation passed 500,000 generated comparisons. Precomputed direction costs matched 9,437,184 cases.
+
+Medians of seven alternating pairs on logical CPUs 8 and 10. The last two columns come from separate runs, with three pairs of user-space counters and one pair of cumulative heap profiles where available. Heap traffic differs from peak live memory. No timing threshold was applied.
+
+| Workload | ms before → after | Faster pairs | Million instructions | MB allocated |
+|---|---:|---:|---:|---:|
+| version | 3.75 → 3.30 | 6/7 | 5.13 → 5.13 | — |
+| guide | 17.98 → 14.60 | 7/7 | 129.62 → 112.11 | 12.21 → 7.07 |
+| summary | 21.25 → 20.07 | 5/7 | 94.69 → 92.16 | 17.23 → 18.90 |
+| inspect | 120.49 → 119.40 | 3/7 | 856.44 → 846.41 | 149.28 → 147.21 |
+| route | 38.87 → 31.34 | 7/7 | 205.53 → 164.24 | 35.11 → 28.99 |
+| save | 245.74 → 246.44 | 2/7 | 1,713.23 → 1,660.16 | 296.59 → 289.57 |
+| fab | 365.94 → 340.46 | 6/7 | 867.09 → 830.00 | 159.04 → 154.10 |
+| spice | 12.97 → 12.68 | 4/7 | 12.74 → 12.75 | — |
+| build | 775.50 → 714.82 | 6/7 | 7,293.06 → 6,714.47 | 939.67 → 844.71 |
+| 1l planar | 43.12 → 37.46 | 6/7 | 213.79 → 165.60 | — |
+| bga16 | 440.93 → 412.29 | 5/7 | 4,042.34 → 3,638.80 | 372.22 → 325.07 |
+| flipped ic | 2,071.60 → 1,996.97 | 4/7 | 24,014.70 → 24,114.05 | 1,179.67 → 1,085.99 |
+| hv creepage | 35.15 → 29.74 | 7/7 | 191.59 → 166.74 | — |
+| mixed analog | 164.35 → 143.08 | 7/7 | 1,290.96 → 1,084.71 | 179.91 → 149.23 |
+| so8 powerpad | 562.24 → 413.63 | 7/7 | 5,472.09 → 5,187.95 | — |
+| session | 61.65 → 52.66 | 5/7 | 387.75 → 382.70 | 49.88 → 49.35 |
+| render | 322.82 → 320.31 | 4/7 | 715.04 → 710.13 | 146.91 → 143.98 |
+| checks | 562.54 → 251.65 | 7/7 | 4,116.62 → 1,404.30 | 689.11 → 259.35 |
+| launch | 365.45 → 367.45 | 3/7 | 1,124.38 → 1,109.79 | — |
+| window | 2,621.11 → 2,715.45 | 5/7 | 2,458.16 → 2,457.25 | — |
+
+The session runs ten summaries on a lamp. Checks run five inspections. The render session requests a board then a schematic. The full-tools interface is checked separately with repeated boards, a schematic, two crop widths and a project switch. The window smoke workload includes readback. The flipped IC still has six opens and the high-voltage case still refuses the unsafe request. An optimization must preserve these outcomes.
+
+The unstripped `kelvin` changed from 109,129,176 to 109,132,240 bytes (+3,064). The unstripped `kelvin-app` changed from 186,980,880 to 187,299,960 bytes (+319,080). Keep those changes separate from the optional removal of debug symbols.
