@@ -71,6 +71,8 @@ fn main() {
         leave(1);
     }
     if argv.get(1).is_some_and(|command| command == "do") {
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        kelvin_engine::sch::erc::leave_reclamation_to_exit();
         leave(once::run(&argv[2..]));
     }
     if argv.get(1).is_some_and(|command| command == "mcp") {

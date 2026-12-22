@@ -20,11 +20,7 @@ use super::item::{ErcCode, ErcItem, ItemRef};
 use super::{Erc, mismatch};
 
 #[derive(Debug, Default, Clone)]
-pub(crate) struct SymbolCache {
-    entries: Arc<Mutex<HashMap<PathBuf, (blake3::Hash, Arc<SymbolLib>)>>>,
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    pub(crate) short_lived: bool,
-}
+pub(crate) struct SymbolCache(Arc<Mutex<HashMap<PathBuf, (blake3::Hash, Arc<SymbolLib>)>>>);
 
 impl SymbolCache {
     fn parse(&self, path: &Path, text: &str, wanted: &HashSet<&str>) -> Option<Arc<SymbolLib>> {
@@ -32,7 +28,7 @@ impl SymbolCache {
             return parse_symbol_lib(text).ok().map(Arc::new);
         }
         let digest = blake3::hash(text.as_bytes());
-        let entries = || self.entries.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entries = || self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((previous, lib)) = entries().get(path)
             && *previous == digest && wanted.iter().all(|name| lib.symbol(name).is_some())
         {
@@ -184,7 +180,7 @@ impl Erc<'_, '_> {
             }
         }
         #[cfg(all(target_os = "linux", target_env = "gnu"))]
-        if !wanted.is_empty() && libraries.cache.as_ref().is_some_and(|cache| !cache.short_lived) {
+        if !wanted.is_empty() && !super::SHORT_LIVED.load(std::sync::atomic::Ordering::Relaxed) {
             // Return parser and source pages after all reads, before the next session request.
             unsafe { libc::malloc_trim(0); }
         }

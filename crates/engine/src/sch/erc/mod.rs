@@ -12,6 +12,14 @@ pub use label_text::is_operating_point;
 mod labels;
 pub mod marker_list;
 pub(crate) mod library;
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+static SHORT_LIVED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub fn leave_reclamation_to_exit() {
+    SHORT_LIVED.store(true, std::sync::atomic::Ordering::Relaxed);
+}
 pub mod mismatch;
 mod pins;
 pub mod report;
