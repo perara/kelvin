@@ -15,6 +15,21 @@ Base commit is b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71. Numbers refer to the 72
 | 67–69, 71–72 | Consolidate equivalent implementations | STEP, flips, pins, sorting and arc paths |
 | 70 | Retain separate line style parsers. The PCB and schematic editors use different enums. Neither implements conversion from the other. | retain the default and unknown-style fallbacks |
 
+## CM5 and resource follow-up
+
+Linux release `82a9fe3` against `7942f65`, two logical CPUs and two Rayon workers. Seven alternating pairs per workload. Peak RSS fell in 19 of 20 and tied on version. Wall time fell in 18. BGA16 took 3.25% longer and the ten-summary session took 0.09% longer. In 24 balanced orders BGA16 took 4.92% less time. Session and flipped IC took 5.83% and 2.56% longer, within the variation of a byte-identical control. With the 24 orders also reversed, pooled medians showed BGA16, session and rendering 1.55%, 5.91% and 1.31% faster. Flipped IC was 2.82% slower with 24/48 faster pairs. A separate fresh-copy launch test used 6.87 MiB more than its control. Keep the timing and memory results separate across runs.
+
+Four alternating CM5 pairs on the unmodified field fixture routed 25/25 instead of 22/25. KiCad with refilled zones found zero opens instead of three. All 287 other findings matched, including two courtyard overlaps and two copper-edge errors. Existing copper stayed fixed. The complete route uses 21 vias and 498.45 mm versus the designer’s 16 and 398.56 mm.
+
+| CM5 comparison | Median wall seconds | CPU seconds | Peak MiB |
+|---|---:|---:|---:|
+| Failed baseline → complete | 36.17 → 38.51 | 55.38 → 56.61 | 262.87 → 288.03 |
+| First complete fix `fabee72` → same copper, four new pairs | 57.77 → 45.21 | 63.92 → 58.92 | 280.70 → 261.17 |
+
+The mixed-layer retry avoids the cut pour on the endpoint layer carrying more track. Verification and route budgets stay in place. The Linux build releases unused heap between large checks. The CLI attached to a running X11 window on a disposable lamp project. The file stayed unchanged until save and reopened with zero DRC errors or opens.
+
+[Historical logs and review assets](https://github.com/perara/kelvin/tree/7942f652f09f1232400b645dd0fa14afd16fa14e/docs) remain recoverable. The checkout dropped 480 paths. Active manuals, tests and fixtures remain available locally.
+
 ## Existing options
 
 4. For independent reads in a single design, use one read-only script. For example, return `Array.from({length:10}, () => kelvin.summary("R1"))` from one call. Keep review, revision, save and error boundaries intact.
