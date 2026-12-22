@@ -44,15 +44,12 @@ struct Loaded {
 const SETTINGS_LIFE: f64 = 30.0;
 
 #[cfg(test)]
-pub(crate) static SETTINGS_READ_ON: std::sync::Mutex<Vec<std::thread::ThreadId>> = std::sync::Mutex::new(Vec::new());
-
-#[cfg(test)]
 pub(crate) static STOP_BEFORE_THE_UNSAVED_DRAFT: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
 
 impl Loaded {
     fn read() -> Loaded {
         #[cfg(test)]
-        SETTINGS_READ_ON.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(std::thread::current().id());
+        tests::record_settings_read();
         let mut common = new_common_settings();
         let _ = common.load_from_file(user_settings_dir().as_deref());
         let values = &common.values;

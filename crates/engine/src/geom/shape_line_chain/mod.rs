@@ -99,11 +99,7 @@ impl ShapeLineChain {
     }
 
     pub(crate) fn from_vertices(points: Vec<V2>, closed: bool) -> ShapeLineChain {
-        let mut c = ShapeLineChain {
-            shapes: PointShapes::plain(points.len()),
-            points,
-            ..ShapeLineChain::default()
-        };
+        let mut c = ShapeLineChain { shapes: PointShapes::plain(points.len()), points, ..ShapeLineChain::default() };
         c.set_closed(closed);
         c
     }
@@ -173,10 +169,7 @@ impl ShapeLineChain {
     }
 
     pub(crate) fn fix_indices_rotation(&mut self) {
-        if self.shapes.len() != self.points.len() || self.shapes.len() <= 1 {
-            return;
-        }
-        if self.arc_index(0) == SHAPE_IS_PT || self.is_arc_start(0) {
+        if self.shapes.len() != self.points.len() || self.shapes.len() <= 1 || self.arc_index(0) == SHAPE_IS_PT || self.is_arc_start(0) {
             return;
         }
         let len = self.shapes.len();

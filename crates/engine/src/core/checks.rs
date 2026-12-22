@@ -823,7 +823,10 @@ pub(crate) fn run_erc_cached<T>(
 ) -> Result<T, CommandError> {
     with_loaded(loaded, |netlist| {
         let settings = ErcSettings::from_project(netlist.loaded.project.as_ref());
-        let markers = erc::run_dialog_cached(netlist, &settings, progress, show_all_errors, cache);
+        let markers = match cache {
+            Some(_) => erc::run_dialog_cached(netlist, &settings, progress, show_all_errors, cache),
+            None => erc::run_dialog(netlist, &settings, progress, show_all_errors),
+        };
         Ok(use_run(netlist, &settings, &markers))
     })
     .map_err(CommandError::Refused)
