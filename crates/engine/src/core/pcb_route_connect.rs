@@ -208,7 +208,7 @@ pub(super) struct FieldStats {
     pub(super) narrow: Option<(Option<PcbLayerId>, V2)>,
     pub(super) rips: Vec<Value>,
     work: field::Work,
-    tiles: field::TileStore,
+    pub(super) tiles: field::TileStore,
 }
 
 impl FieldStats {

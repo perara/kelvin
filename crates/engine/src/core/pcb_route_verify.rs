@@ -388,6 +388,9 @@ impl VerifyTiming {
         }
         let result = missing_connections(file, board, zones, inputs.project_file(), inputs.rules(), job, self.memo.as_ref());
         if !zones.is_empty() {
+            if let Some(memo) = &self.memo {
+                memo.finish_pass(1);
+            }
             self.refills += 1;
             self.refill_s += start.elapsed().as_secs_f64();
         }
@@ -705,6 +708,7 @@ fn breaches_of(plan: &Plan, base_board: &Board, inputs: &RouterInputs, log: &[En
     if !placed.is_empty() {
         return Some(attributed(placed));
     }
+    fills.repair_pour = None;
     let start = Instant::now();
     let poured = pours_of(file, base_board, log, fills, inputs, job);
     fills.timing.pours_s += start.elapsed().as_secs_f64();
@@ -732,6 +736,7 @@ fn breaches_of(plan: &Plan, base_board: &Board, inputs: &RouterInputs, log: &[En
         }
         return found;
     }
+    drop(poured.filled);
     fills.timing.island_cuts += poured.cut.len();
     if plan.timing {
         for &(net, _) in &poured.cut {

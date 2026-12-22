@@ -401,7 +401,7 @@ impl Field<'_> {
         self.request.allows.is_none_or(|allows| self.probes(tx, ty).into_iter().all(|at| allows(layer, at)))
     }
 
-    #[inline]
+    #[inline(always)]
     fn tile(&mut self, layer: u8, tx: i32, ty: i32) -> usize {
         let place = self.track_grid.place(layer, tx, ty);
         if let Some(slot) = self.track_grid.get(place) {
@@ -410,6 +410,7 @@ impl Field<'_> {
         self.make_tile(layer, tx, ty, place)
     }
 
+    #[cold]
     fn make_tile(&mut self, layer: u8, tx: i32, ty: i32, place: usize) -> usize {
         let on = self.request.layers[layer as usize];
         let (Fit { width, .. }, mixed) = self.fit(on, tx, ty);
@@ -563,6 +564,7 @@ fn widest(field: &mut Field<'_>, goal: (i32, i32), is_target: &[bool], window: (
     let request = field.request;
     let floor = CAP + request.width.max(request.diameter);
     let badness = |slack: i32| (floor - slack.min(CAP)).max(0) as u32;
+    let near = VIA_NEAR_END / field.pitch;
     let mut open = Levels::default();
     for &layer in &request.source {
         let Some(layer) = request.layers.iter().position(|&known| known == layer) else { continue };
@@ -588,13 +590,19 @@ fn widest(field: &mut Field<'_>, goal: (i32, i32), is_target: &[bool], window: (
         if expanded > BUDGET || (expanded & 0xFFF == 0 && request.job.cancelled()) {
             return None;
         }
+        let (lx, ly) = (x.rem_euclid(TILE), y.rem_euclid(TILE));
+        let interior = (1..TILE - 1).contains(&lx) && (1..TILE - 1).contains(&ly);
         for direction in 0..8u8 {
-            let (nx, ny) = (x + DX[direction as usize], y + DY[direction as usize]);
+            let (dx, dy) = (DX[direction as usize], DY[direction as usize]);
+            let (nx, ny) = (x + dx, y + dy);
             if nx < window.0 || nx > window.1 || ny < window.2 || ny > window.3 {
                 continue;
             }
-            let (next_tile, next_slot) = field.at(layer, nx, ny);
+            let (next_tile, next_slot) = if interior { (tile, (slot as i32 + dy * TILE + dx) as usize) } else { field.at(layer, nx, ny) };
             let next = &mut field.tiles[next_tile][next_slot];
+            if next.cost <= worst {
+                continue;
+            }
             let next_worst = worst.max(badness(next.slack));
             if next_worst < next.cost {
                 next.cost = next_worst;
@@ -602,7 +610,6 @@ fn widest(field: &mut Field<'_>, goal: (i32, i32), is_target: &[bool], window: (
                 open.push(next_worst, steps + 1, (layer, nx, ny));
             }
         }
-        let near = VIA_NEAR_END / field.pitch;
         let via_at = via_cell(x, y);
         if request.vias && x.abs().max(y.abs()) >= near && (x - goal.0).abs().max((y - goal.1).abs()) >= near && field.via_allowed(x, y, via_at) {
             let via = badness(field.via_slack(via_at));
@@ -843,6 +850,7 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
         if spent && !last {
             return Err(Blocked { reason: String::new(), neck: None, spent, window: false, cancelled: false, work: field.work });
         }
+        open.clear();
         let neck = widest(&mut field, goal, &is_target, (min_x, max_x, min_y, max_y)).filter(|neck| neck.slack < 0);
         if request.job.cancelled() {
             return Err(Blocked::stopped(field.work));

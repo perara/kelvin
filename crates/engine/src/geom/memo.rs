@@ -87,14 +87,18 @@ impl Memo {
         self.with_store(|store| store.put_bytes)
     }
 
-    pub fn end_pass(&self) {
-        let budget = self.with_store(|store| {
+    pub(crate) fn finish_pass(&self, keep: u32) -> usize {
+        self.with_store(|store| {
             let pass = store.pass;
-            store.map.retain(|_, entry| pass - entry.last_pass < KEEP_PASSES);
+            store.map.retain(|_, entry| pass - entry.last_pass < keep);
             store.bytes = store.map.values().map(|entry| entry.bytes).sum();
             store.pass += 1;
-            (store.bytes * BUDGET_PER_RETAINED_BYTE).clamp(MIN_BUDGET_BYTES, DEFAULT_BUDGET_BYTES)
-        });
+            store.bytes
+        })
+    }
+
+    pub fn end_pass(&self) {
+        let budget = (self.finish_pass(KEEP_PASSES) * BUDGET_PER_RETAINED_BYTE).clamp(MIN_BUDGET_BYTES, DEFAULT_BUDGET_BYTES);
         self.budget.store(budget, Ordering::Relaxed);
         self.with_store(|store| store.evict_to(budget));
         self.touch();
@@ -310,6 +314,19 @@ mod tests {
             let found = memo.get::<ShapePolySet>(*key).expect("kept");
             assert_eq!(found.coutline(0).cpoints(), set.coutline(0).cpoints());
         }
+    }
+
+    #[test]
+    fn route_fills_keep_only_the_last_pass_within_the_fixed_budget() {
+        let memo = Memo::new(4096, 1);
+        memo.put(1, 42u8, 256, Duration::ZERO);
+        memo.put(2, 43u8, 256, Duration::ZERO);
+        let both = memo.finish_pass(1);
+        assert_eq!(*memo.get::<u8>(2).unwrap(), 43);
+        assert_eq!(memo.finish_pass(1), both / 2);
+        assert!(memo.get::<u8>(1).is_none());
+        assert_eq!(*memo.get::<u8>(2).unwrap(), 43);
+        assert_eq!(memo.budget(), 4096);
     }
 
     #[test]

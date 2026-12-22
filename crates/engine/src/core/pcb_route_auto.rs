@@ -788,6 +788,7 @@ pub(super) fn route(plan: &Plan, base_board: &Board, inputs: &RouterInputs, tool
         laid.tool = None;
     }
     let Laid { mut log, mut failed, passes, spent, stages, necks, field: mut field_stats, per_connection, rebuilt, cut, mut tool } = laid;
+    field_stats.tiles = Default::default();
     let mut fills = checkpoints.fills;
     let mut pairs = if plan.pairs && !job.cancelled() {
         job.set_phase(Phase::Tuning);
@@ -839,6 +840,9 @@ pub(super) fn route(plan: &Plan, base_board: &Board, inputs: &RouterInputs, tool
     let verified = job.stop();
     if plan.full_check && verified == Stop::Run {
         warnings_found = warnings(plan, base_board, inputs, &log, &mut fills, job);
+    }
+    if fills.refilled() {
+        super::pcb_route_verify::release_route_scratch();
     }
     let checked_whole = plan.full_check && job.stop() == Stop::Run;
     if !checked_whole {

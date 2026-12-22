@@ -349,8 +349,8 @@ impl<'a> Filler<'a> {
     }
 
     fn fill_single_zone(&self, zone: usize, layer: PcbLayerId, caches: &mut FillCaches) -> Option<ShapePolySet> {
-        let board_outline = self.state.board_outline_valid.then(|| self.state.board_outline.clone());
-        let (max_extents, smoothed) = self.build_smoothed_poly(zone, layer, board_outline.as_ref(), true)?;
+        let board_outline = self.state.board_outline_valid.then_some(&self.state.board_outline);
+        let (max_extents, smoothed) = self.build_smoothed_poly(zone, layer, board_outline, true)?;
         let smoothed = smoothed.unwrap_or_default();
         if self.zones[zone].zone.is_on_copper_layer() {
             Some(self.fill_copper_zone(zone, layer, &smoothed, &max_extents, caches))
@@ -705,6 +705,8 @@ fn fill_traced(board: &mut Board, rules: &FillRules, zones: &[u32], connectivity
         progress.keep_refreshing();
     }
 
+    drop(connectivity);
+    drop(parts);
     stages.next("outside_board");
     flashing::remove_islands_outside_board(board, zones, &mut state, rules.memo);
     stages.next("publish_final");
@@ -716,6 +718,7 @@ fn fill_traced(board: &mut Board, rules: &FillRules, zones: &[u32], connectivity
             board.zones[z] = zone;
         }
     }
+    drop(state);
     stages.next("reevaluate_flashing");
     flashing::reevaluate_flashing(board, board_cu, rules.memo);
     refill_converged

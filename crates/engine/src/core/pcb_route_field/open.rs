@@ -1,10 +1,10 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-const SPAN: u32 = 8;
+const SPAN: u32 = 6;
 const BIAS: i32 = 1 << 27;
 const AXIS: u32 = 28;
-const MASK: u128 = (1 << AXIS) - 1;
+const MASK: u64 = (1 << AXIS) - 1;
 
 #[derive(Default)]
 pub(super) struct Open {
@@ -22,14 +22,23 @@ pub(super) struct Entry {
     pub(super) y: i32,
 }
 
+pub(super) fn pack_spot((layer, x, y): (u8, i32, i32)) -> u64 {
+    (u64::from(layer) << (2 * AXIS)) | (((x + BIAS) as u64) << AXIS) | (y + BIAS) as u64
+}
+
+pub(super) fn unpack_spot(key: u64) -> (u8, i32, i32) {
+    let axis = |value: u64| (value & MASK) as i32 - BIAS;
+    ((key >> (2 * AXIS)) as u8, axis(key >> AXIS), axis(key))
+}
+
 impl Entry {
     fn pack(self) -> u128 {
-        (u128::from(self.priority) << 96) | (u128::from(self.estimate) << 64) | (u128::from(self.layer) << (2 * AXIS)) | (((self.x + BIAS) as u128) << AXIS) | (self.y + BIAS) as u128
+        (u128::from(self.priority) << 96) | (u128::from(self.estimate) << 64) | u128::from(pack_spot((self.layer, self.x, self.y)))
     }
 
     fn unpack(key: u128) -> Entry {
-        let axis = |value: u128| (value & MASK) as i32 - BIAS;
-        Entry { priority: (key >> 96) as u32, estimate: (key >> 64) as u32, layer: (key >> (2 * AXIS)) as u8, x: axis(key >> AXIS), y: axis(key) }
+        let (layer, x, y) = unpack_spot(key as u64);
+        Entry { priority: (key >> 96) as u32, estimate: (key >> 64) as u32, layer, x, y }
     }
 }
 
