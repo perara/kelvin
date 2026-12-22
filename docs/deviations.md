@@ -1547,7 +1547,7 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 
 ### The IPC API refuses a created or replaced board item that leaves the board range of about 1 m
 
-- Lane: 021-apicompare (the guard came with S4a, `docs/plans/2026-12-09-release/S4a-argument-layer-and-coordinate-range.md` step 6; its entry was missing)
+- Lane: 021-apicompare (the guard came with S4a, [`docs/plans/2026-12-09-release/S4a-argument-layer-and-coordinate-range.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/S4a-argument-layer-and-coordinate-range.md) step 6; its entry was missing)
 - Reason class: loses or corrupts work
 - KiCad source: `pcbnew/api/api_handler_pcb.cpp` `handleCreateUpdateItemsInternal`, `common/api/api_utils.cpp` `UnpackVector2` (`VECTOR2I( x_nm, y_nm )`: an `int64` narrowed to `int` with no check), `PCB_TRACK::GetBoundingBox` (the box wraps at `int`).
 - KiCad does: stores the item as it unpacks. KiCad's own geometry works inside `INT_MAX / 2` (about 1.07 m): past it, sums of two coordinates and boxes wrap, so a track or shape lands at another place than the client asked for.

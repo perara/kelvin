@@ -32,7 +32,7 @@ Hold publication under the [shipping plan](../plans/2026-12-14-ship.md). Distrib
 
 ## Earlier platform results
 
-The Windows release run started on 13 December 2026 from the clean 97f7f88f0 tree. It is still in progress. Use the commands in the [gate checklist](../plans/2026-12-09-release/L3-release-gate.md#the-gate-in-the-order-to-run-it). The [owner checklist](../plans/2026-12-09-release/L2-human-and-real-machine-checks.md) is separate.
+The Windows release run started on 13 December 2026 from the clean 97f7f88f0 tree. It is still in progress. Use the commands in the [gate checklist](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/L3-release-gate.md#the-gate-in-the-order-to-run-it). The [owner checklist](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/L2-human-and-real-machine-checks.md) is separate.
 
 Windows logs are in `~/kelvin-build/release-exec/studio/`. The first batch used `release-start-1213.sh` and wrote `pc-release-start-1213.log`. The build seat snapshot a63da0733 has the same tree 06b79c3d5 as 97f7f88f0. Full logs on Windows are under `C:/kelvin-build/tmp-v02-seat-router/gate1213.GYVpKT/`.
 
@@ -223,7 +223,7 @@ The estimate is about $452 of usage at the planning rates. The five comparison a
 
 There are 27 checks. G11 needs 21 results including the five-person study. G9 requires a working window on all three platforms. G12 needs the quiet-machine measurements in row 23. G5 uses row 27 to account for hardware exceptions.
 
-Use the [L2 checklist](../plans/2026-12-09-release/L2-human-and-real-machine-checks.md#work-in-order) for the steps. Record the date, machine and build hash from `kelvin --version` for each run. A blank result means the check is pending.
+Use the [L2 checklist](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/L2-human-and-real-machine-checks.md#work-in-order) for the steps. Record the date, machine and build hash from `kelvin --version` for each run. A blank result means the check is pending.
 
 Record **pass** with evidence, **fail** with the symptom and finding ID, or **cannot run** with a reason for the release notes. G11 requires a pass or a documented failure in the notes for rows 1 through 14 and 16 through 21. Row 22 must pass. G9 also requires rows 1, 16 and 21 to pass.
 

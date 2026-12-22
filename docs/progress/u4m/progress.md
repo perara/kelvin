@@ -28,4 +28,4 @@ The engine serializes RenderQuality::JobSettings as basic. The dialog selects Cu
 ## Evidence and remaining work
 
 The diff passed whitespace checks and rustfmt parsed all 23 Rust files. The scene table contains each of the 40 names once. The first 12 match the review subset.
-No builds, mutations, tests, renders or inspections ran here. See the [batch checklist](../../plans/2026-12-09-release/done/U4m.md) for the exact scenes and checks. U-3 should add seen results and record any missed grades in below-a.md.
+No builds, mutations, tests, renders or inspections ran here. See the [batch checklist](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/U4m.md) for the exact scenes and checks. U-3 should add seen results and record any missed grades in below-a.md.

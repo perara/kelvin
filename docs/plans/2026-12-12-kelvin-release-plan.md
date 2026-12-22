@@ -4,7 +4,7 @@ A designer opens a real KiCad project, finds one problem, fixes it alone or with
 
 Keep the 0.2.0 teams moving. Add the missing cases below to their proof lists. Hold public release until the file, query and review blockers are clear on one candidate. Hold fabrication readiness and comparative agent claims until their own evidence exists. Ship a narrow, accurate claim when a capability still has limits.
 
-[Audit and reproduction details](../audit/2026-12-12/README.md) · [Offline replay](../audit/2026-12-12/replay.py) · [Live execution log](../progress/release-exec.md) · [Existing packages](2026-12-09-release/README.md)
+[Audit and reproduction details](../audit/2026-12-12/README.md) · [Offline replay](../audit/2026-12-12/replay.py) · [Live execution log](../progress/release-exec.md) · [Existing packages](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/README.md)
 
 **Three routing requirements now have [reproductions and acceptance tests](../audit/2026-12-12/routing.md).** Stop a drag at the legal boundary, move all selected vias as one unit, and show when a nearby capacitor takes a long copper path to reach its pin. These belong in the release decision alongside recovery and safe agent edits.
 
@@ -12,7 +12,7 @@ Keep the 0.2.0 teams moving. Add the missing cases below to their proof lists. H
 
 ## What is already covered
 
-The [release scope](2026-12-09-release/README.md#order) contains 165 of the original 175 packages. Ten are deferred, including W5D and later routing stages. At `0fbda8bb9` the [register](../progress/release-exec.md#packages-165) marked **102 merged, 36 assigned to lanes, 25 todo, one partial and one awaiting evidence**. All 102 have records. U1f landed separately. The count measures integration, not release confidence. A lane assignment can cover several packages. O2b, U2f and U3 changes have been handed to their leads for verification. U4c2, U4c3, U4h and U4i are now assigned.
+The [release scope](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/README.md#order) contains 165 of the original 175 packages. Ten are deferred, including W5D and later routing stages. At `0fbda8bb9` the [register](../progress/release-exec.md#packages-165) marked **102 merged, 36 assigned to lanes, 25 todo, one partial and one awaiting evidence**. All 102 have records. U1f landed separately. The count measures integration, not release confidence. A lane assignment can cover several packages. O2b, U2f and U3 changes have been handed to their leads for verification. U4c2, U4c3, U4h and U4i are now assigned.
 
 | Existing work | Merged | Leave with the current owners | Add to their verification |
 | --- | ---: | --- | --- |
@@ -28,7 +28,7 @@ The [release scope](2026-12-09-release/README.md#order) contains 165 of the orig
 | A-3 · app agent | 9/10 | A7d modes, plain-language status, history and Undo run | Put consequences beside approval, show permissions and stop stale decisions |
 | R-1, R-2 · routing | 11/29 | Existing correctness, repair, inference, quality, controls and cancellation work | Keep batch 5 held. Use independent labels, compare retained copper with KiCad and time Stop. |
 
-This adds acceptance cases to existing packages. It does not start a replacement backlog, change assignments or mark work complete. Treat the [earlier inventory](../audit/2026-12-09/known-open.md) and [command coverage](2026-12-09-release/AG0-agent-coverage.md) as leads. Reproduce on the integrated build before reopening a historical report.
+This adds acceptance cases to existing packages. It does not start a replacement backlog, change assignments or mark work complete. Treat the [earlier inventory](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/audit/2026-12-09/known-open.md) and [command coverage](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/AG0-agent-coverage.md) as leads. Reproduce on the integrated build before reopening a historical report.
 
 ## 1. Fix the decisions that can lose work
 
@@ -60,7 +60,7 @@ Run these five work streams concurrently when the current owners have capacity. 
 
 - [ ] Fix [pair selection](../../xtask/src/bench_agent/stats.rs) and [the claim generator](../../xtask/src/bench_agent/claim.rs). Require the locked run manifest, compatible inputs, complete paired measures and unique sampling units. The clean control is accepted and all five misleading examples fail with a useful reason.
 - [ ] Check the exact [fabrication archive](../../crates/engine/src/fab/bundle.rs) in [fab_check](../../crates/plugins/src/export/fab_check.rs) with A-2. In the meantime give the folder check a precise label and mark the archive unchecked. The README-only ZIP must never produce a successful archive verdict.
-- [ ] Before the real campaign, reconcile G10 with the one-run rule in [EXECUTION](2026-12-09-release/EXECUTION.md#5-the-agent-benchmark-runs-once). Include the three real tasks in the approved run and retain the replay inputs. Leave schedules off. Seek cost approval only when the plan and estimated spend exist.
+- [ ] Before the real campaign, reconcile G10 with the one-run rule in [EXECUTION](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/EXECUTION.md#5-the-agent-benchmark-runs-once). Include the three real tasks in the approved run and retain the replay inputs. Leave schedules off. Seek cost approval only when the plan and estimated spend exist.
 
 ### 1E · Manual routing and layout review need separate proof
 
@@ -105,7 +105,7 @@ Use these as end-to-end acceptance cases for the existing editor work. Each row 
 | 3D, simulation and imports | U4h/i/m. Name missing models, unavailable solvers and unsupported imports. Preserve diagnostics on cancel or retry. | Test one supported example and one missing dependency per platform. Compare dimensions, orientation, trace values or reported omissions. |
 | Extensions and settings | S3, U4l/n, O3d. Show runner, trust, file boundary, offline state and fallback. Let people disable agent UI without hindering editing. | Test offline startup, a rejected permission, a stopped plugin, missing executable, lost session and restart. No false success or unexpected writes. |
 
-Extend the [L2 sessions](2026-12-09-release/L2-human-and-real-machine-checks.md#work-in-order) with one novice and one expert task per visit. Counterbalance Kelvin and KiCad on equivalent copies. Record completion, time, unnecessary actions, wrong turns, help and confidence. Check keyboard and assistive technology in real windows, including high scale, reduced motion and a long translated string. Use five participants to find failures. Avoid broad speed claims from that sample.
+Extend the [L2 sessions](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/L2-human-and-real-machine-checks.md#work-in-order) with one novice and one expert task per visit. Counterbalance Kelvin and KiCad on equivalent copies. Record completion, time, unnecessary actions, wrong turns, help and confidence. Check keyboard and assistive technology in real windows, including high scale, reduced motion and a long translated string. Use five participants to find failures. Avoid broad speed claims from that sample.
 
 ## 3. Reduce agent work per correct outcome
 
@@ -119,7 +119,7 @@ An agent that needs fewer turns but misses a net is worse. First measure **clean
 
 **Proposed engineering targets, separate from public claims.** For fixed offline tasks, one call after open for a position and clearance question, one for a targeted picture, and at most three for inspect, propose and verify a bounded change, excluding human decisions. Target a 30% drop in median redundant calls and 25% less weighted usage per clean completion versus the frozen Kelvin build. Stretch goal against KiCad is half the weighted cost with equal or better completion. Publish only the comparisons the actual intervals support.
 
-The campaign uses [A9d](2026-12-09-release/A9d-families-for-the-rest-of-the-product.md) plus existing design, route and review families, changes to existing designs, setup, libraries, simulation, fabrication and the app path. Include a held-out migrated design, missing asset, ambiguous reference, interrupted save and back-side finding in appropriate families. Track exact task and model hashes. Report family-level completion and failure examples alongside aggregate tokens, cached and uncached input, output, tool calls, shell escapes, errors, verification time and wall time. Report unavailable metrics as unknown.
+The campaign uses [A9d](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/A9d-families-for-the-rest-of-the-product.md) plus existing design, route and review families, changes to existing designs, setup, libraries, simulation, fabrication and the app path. Include a held-out migrated design, missing asset, ambiguous reference, interrupted save and back-side finding in appropriate families. Track exact task and model hashes. Report family-level completion and failure examples alongside aggregate tokens, cached and uncached input, output, tool calls, shell escapes, errors, verification time and wall time. Report unavailable metrics as unknown.
 
 ## 4. Make interaction speed a release property
 
@@ -136,11 +136,11 @@ Use the [original performance goals](2026-11-16-agent-native-eda.md#performance-
 
 **Measurement procedure.** Use a pinned `perf` build on an idle reference machine. Log build hashes, board hashes, stock version, OS, display scale, GPU, driver and background load. Keep L2's three clean runs. For new microbenchmarks use at least 30 samples after warmup, retain raw timings and maximum stalls, and report p50 and p95 only when meaningful. For expensive opens show each run. Record CPU and GPU frame time separately from input-to-display latency. A steady average can conceal a single unusable interaction.
 
-**Routing sequence.** Continue [R1's existing schedule](2026-12-09-release/R1-gate.md). First reproduce VME length, Thor dangling via, Mixer thermal and Stop failures on the stored rows. Validate stage A on stripped boards with KiCad before stage B. Keep independent fixture labels separate from inference. Report attempted, connected, kept, remaining, timeouts and unrouted reasons, plus vias, length, return path and quality regressions. Require no false completion, preserve locked copper, allow local repair and give the person a reason for each failed connection. A timeout is a result. Do not spend another whole-suite run per merge.
+**Routing sequence.** Continue [R1's existing schedule](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/R1-gate.md). First reproduce VME length, Thor dangling via, Mixer thermal and Stop failures on the stored rows. Validate stage A on stripped boards with KiCad before stage B. Keep independent fixture labels separate from inference. Report attempted, connected, kept, remaining, timeouts and unrouted reasons, plus vias, length, return path and quality regressions. Require no false completion, preserve locked copper, allow local repair and give the person a reason for each failed connection. A timeout is a result. Do not spend another whole-suite run per merge.
 
 ## 5. Decide what ships
 
-Use the existing [L3 checklist](2026-12-09-release/L3-release-gate.md). The following order adds evidence where the current checklist is weak. Each checkpoint names the build, inputs, command, outcome and evidence location. A package marked merged cannot substitute for a passing result.
+Use the existing [L3 checklist](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/L3-release-gate.md). The following order adds evidence where the current checklist is weak. Each checkpoint names the build, inputs, command, outcome and evidence location. A package marked merged cannot substitute for a passing result.
 
 1. **Candidate identity.** Pin the app, CLI, xtask, stock data and package to one source tree. Log hashes. Verify the scene inventory before snapshots. Record the actual supported platforms, solvers, hardware checks, external tools and missing stock models. Start the L3 results file on the candidate. Keep the owner's unrelated site and README changes separate.
 2. **Data integrity.** Run the replay, targeted real-disk failures and the current workspace suite. Classify ignored tests by reason. Select and run the release group explicitly. Compare selected and executed names. Keep a reason for each outstanding hardware or interactive case. Run through `blaze` using the configured build seat, private scratch, offline settings and KiCad wrapper rules.
