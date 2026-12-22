@@ -36,11 +36,6 @@ impl SymbolCache {
         }
         let mut lib = parse_symbol_lib(text).ok()?;
         lib.symbols = lib.symbols.iter().filter(|s| wanted.contains(s.name.as_str())).map(|s| mismatch::flatten(&lib, s)).collect();
-        #[cfg(all(target_os = "linux", target_env = "gnu"))]
-        if text.len() >= 1024 * 1024 {
-            // A small projection can pin an entire freed parse arena in a long-lived session.
-            unsafe { libc::malloc_trim(0); }
-        }
         let lib = Arc::new(lib);
         let mut cache = entries();
         if cache.len() < 16 || cache.contains_key(path) {
@@ -183,6 +178,11 @@ impl Erc<'_, '_> {
             for (item, position) in markers {
                 self.add_marker(item, position, screen);
             }
+        }
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if !wanted.is_empty() {
+            // Return parser and source pages after all reads, before the next session request.
+            unsafe { libc::malloc_trim(0); }
         }
     }
 
