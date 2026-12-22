@@ -105,7 +105,25 @@ impl<'a> Window<'a> {
     }
 
     pub(in crate::core) fn check_edit(&self, rect: Box2I, codes: &[DrcCode], job: &Job) -> Result<Vec<Violation>, String> {
-        let mut found = self.check_window(rect.inflated_by(self.halo), self.board.enabled_layers, codes, job);
+        self.finish_edit(self.check_window(rect.inflated_by(self.halo), self.board.enabled_layers, codes, job), codes, job)
+    }
+
+    pub(in crate::core) fn check_added(&self, rect: Box2I, codes: &[DrcCode], added: &BTreeSet<Kiid>, job: &Job) -> Result<(), String> {
+        let found = self.check_window(rect.inflated_by(self.halo), self.board.enabled_layers, codes, job);
+        let reject = |issues: &[Violation]| {
+            match issues.iter().find(|v| v.items.iter().any(|id| added.contains(id))) {
+                Some(v) => Err(v.code.title().to_string()),
+                None => Ok(()),
+            }
+        };
+        // A refill can invalidate local findings. Only short-circuit a definitive rejection.
+        if !job.cancelled() && !self.board.zones.iter().any(|z| planes::needs_fill(z, self.board.enabled_layers)) {
+            reject(&found.violations)?;
+        }
+        reject(&self.finish_edit(found, codes, job)?)
+    }
+
+    fn finish_edit(&self, mut found: WindowResult, codes: &[DrcCode], job: &Job) -> Result<Vec<Violation>, String> {
         if !job.cancelled() && (!found.undecided.is_empty() || !found.stale_zones.is_empty()) {
             let (candidate, refreshed) = planes::prepare(&self.board, self.inputs, job)?;
             let filled: Vec<_> = candidate.zones.iter().enumerate().filter(|(_, z)| z.is_filled).map(|(index, _)| index as u32).collect();

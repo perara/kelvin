@@ -386,7 +386,7 @@ impl VerifyTiming {
         }
         // Keep repeated plane checks local to this route, even in long-lived sessions.
         if !zones.is_empty() && self.memo.is_none() {
-            self.memo = Some(Arc::new(Memo::new(16 << 20, crate::geom::memo::DEFAULT_MIN_VERTICES)));
+            self.memo = Some(Arc::new(Memo::new(8 << 20, crate::geom::memo::DEFAULT_MIN_VERTICES)));
         }
         let result = missing_connections(file, board, zones, inputs.project_file(), inputs.rules(), job, self.memo.as_ref());
         if !zones.is_empty() {

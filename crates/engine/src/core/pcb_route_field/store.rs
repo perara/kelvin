@@ -17,7 +17,7 @@ use crate::router::router_tool::FieldProbe;
 use super::{CAP, CELLS};
 
 // Reserve memory for the live search. Evicted rasters can always be stamped again.
-const BUDGET: usize = 8 << 20;
+const BUDGET: usize = 16 << 20;
 const NEAR: i32 = 6_400_000;
 
 fn shape_of(item: &BoardTrack, hasher: &mut DefaultHasher) {
@@ -59,7 +59,7 @@ pub(in crate::core) struct TileStore {
     oldest: BTreeMap<u64, Key>,
     serial: u64,
     bytes: usize,
-    near: FxHashMap<(i32, i32), FxHashSet<Key>>,
+    near: FxHashMap<(i32, i32), FxHashSet<u64>>,
     seen: FxHashMap<Kiid, Option<Copper>>,
     moved: bool,
 }
@@ -83,7 +83,7 @@ fn cells_under(area: &Box2I) -> impl Iterator<Item = (i32, i32)> {
 }
 
 fn size(cells: &Option<Box<[i32]>>, area: &Box2I) -> usize {
-    let indices = std::mem::size_of::<(u64, Key)>() + cells_under(area).count() * std::mem::size_of::<Key>();
+    let indices = std::mem::size_of::<(u64, Key)>() + cells_under(area).count() * std::mem::size_of::<u64>();
     indices + std::mem::size_of::<(Key, Kept)>() + cells.as_ref().map_or(0, |cells| std::mem::size_of_val(&**cells))
 }
 
@@ -143,7 +143,7 @@ impl TileStore {
         self.oldest.remove(&gone.serial);
         for cell in cells_under(&gone.area) {
             let keys = self.near.get_mut(&cell).expect("each stored tile is indexed");
-            keys.remove(key);
+            keys.remove(&gone.serial);
             if keys.is_empty() {
                 self.near.remove(&cell);
             }
@@ -153,7 +153,7 @@ impl TileStore {
     fn invalidate(&mut self, area: &Box2I) {
         for cell in cells_under(area) {
             let Some(keys) = self.near.get(&cell) else { continue };
-            let changed: Vec<_> = keys.iter().filter(|key| self.tiles[*key].area.intersects(area)).copied().collect();
+            let changed: Vec<_> = keys.iter().map(|id| self.oldest[id]).filter(|key| self.tiles[key].area.intersects(area)).collect();
             for key in changed {
                 self.remove(&key);
             }
@@ -172,7 +172,7 @@ impl TileStore {
         self.tiles.insert(key, Kept { serial: self.serial, cells, obstacles, stamped, area });
         self.oldest.insert(self.serial, key);
         for cell in cells_under(&area) {
-            self.near.entry(cell).or_default().insert(key);
+            self.near.entry(cell).or_default().insert(self.serial);
         }
         while self.bytes > BUDGET {
             let key = *self.oldest.first_key_value().expect("a nonempty store has an oldest tile").1;
