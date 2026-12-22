@@ -167,12 +167,12 @@ pub fn get_job(memo: Option<&Memo>, key: Digest) -> Option<Arc<JobResult>> {
     memo?.get::<JobResult>(key)
 }
 
-pub fn put_job(memo: Option<&Memo>, key: Digest, result: &JobResult, cost: Duration) {
+pub(super) fn put_job(memo: Option<&Memo>, key: Digest, fill: &ShapePolySet, caches: &super::FillCaches, cost: Duration) {
     let Some(memo) = memo else { return };
     let stored = JobResult {
-        fill: result.fill.clone_drop_triangulation(),
-        pre_knockout_fill: result.pre_knockout_fill.as_ref().map(ShapePolySet::clone_drop_triangulation),
-        same_net_apron: result.same_net_apron.as_ref().map(ShapePolySet::clone_drop_triangulation),
+        fill: fill.clone_drop_triangulation(),
+        pre_knockout_fill: caches.pre_knockout_fill.as_ref().map(ShapePolySet::clone_drop_triangulation),
+        same_net_apron: caches.same_net_apron.as_ref().map(ShapePolySet::clone_drop_triangulation),
     };
     let bytes = stored.fill.heap_bytes() + heap(&stored.pre_knockout_fill) + heap(&stored.same_net_apron);
     memo.put(key, stored, bytes, cost);

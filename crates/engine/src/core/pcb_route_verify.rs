@@ -28,7 +28,6 @@ use crate::pcb::drc::run::run_tests;
 use crate::pcb::item::{PCB_ARC_T, PCB_PAD_T, PCB_TRACE_T, PCB_VIA_T};
 use crate::pcb::item_bbox::track_bbox;
 use crate::pcb::layer::{Lset, PcbLayerId};
-use crate::pcb::shared::Shared;
 use crate::pcb::text_vars;
 use crate::pcb::track::BoardTrack;
 use crate::pcb::zone::{TeardropType, Zone};
@@ -201,6 +200,9 @@ fn first_prefix(len: usize, mut broken: impl FnMut(usize) -> bool) -> usize {
 fn missing_connections(file: &Path, mut board: Board, zones: &[u32], project: Option<&ProjectFile>, rules: Option<&RulesText>, job: &Job, memo: Option<&Arc<Memo>>) -> (BTreeMap<i32, usize>, Board) {
     let (text, name) = rules.map_or((None, ""), |rules| (rules.text.as_deref(), rules.name.as_str()));
     fill_subset(&mut board, file, project, zones, &job.reporter_until(Stop::Finish), text, name, memo);
+    if memo.is_some() && !zones.is_empty() {
+        release_route_scratch();
+    }
     let mut missing = BTreeMap::new();
     if job.stop() != Stop::Run {
         return (missing, board);
@@ -415,7 +417,6 @@ pub(super) struct BaseFills {
     previous_checkpoint_cuts: BTreeSet<String>,
     cut_log: Vec<Entry>,
     prefix_cuts: BTreeMap<usize, Vec<i32>>,
-    dfm_fill: Option<(Shared<Vec<BoardTrack>>, Shared<Vec<Zone>>)>,
 }
 
 impl BaseFills {
@@ -436,9 +437,10 @@ impl BaseFills {
         clean
     }
 
-    pub(super) fn use_verified_fill(&mut self, board: &mut Board) {
-        if let Some((tracks, zones)) = self.dfm_fill.take() && tracks == board.tracks {
-            board.zones = zones;
+    pub(super) fn use_verified_fill(&self, board: &mut Board) {
+        if let Some((_, filled, _)) = &self.repair_pour && filled.tracks == board.tracks {
+            board.zones = filled.zones.clone();
+            board.zone_triangulations = filled.zone_triangulations.clone();
         }
     }
 
@@ -708,7 +710,6 @@ fn breaches_of(plan: &Plan, base_board: &Board, inputs: &RouterInputs, log: &[En
     if !placed.is_empty() {
         return Some(attributed(placed));
     }
-    fills.repair_pour = None;
     let start = Instant::now();
     let poured = pours_of(file, base_board, log, fills, inputs, job);
     fills.timing.pours_s += start.elapsed().as_secs_f64();
@@ -727,11 +728,9 @@ fn breaches_of(plan: &Plan, base_board: &Board, inputs: &RouterInputs, log: &[En
     }
     fills.prefix_cuts.insert(log.len(), poured.cut.iter().map(|&(net, _)| net).collect());
     if poured.cut.is_empty() {
-        let geometry = plan.dfm.then(|| (poured.filled.tracks.clone(), poured.filled.zones.clone()));
-        let repair = plan.full_check.then(|| poured.filled.clone());
+        let repair = (plan.full_check || plan.dfm).then(|| poured.filled.clone());
         let found = fill_breaches(plan, base_board, inputs, log, fills, job, poured.filled, &poured.zones, locate);
         if found.as_ref().is_some_and(Vec::is_empty) && !job.cancelled() {
-            fills.dfm_fill = geometry;
             fills.repair_pour = repair.map(|board| (log.to_vec(), board, poured.zones));
         }
         return found;

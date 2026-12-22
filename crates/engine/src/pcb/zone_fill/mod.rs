@@ -918,7 +918,7 @@ impl Refill<'_> {
         let board: &Board = self.board;
         let state: &FillState = self.state;
         let zones = zone_infos(board);
-        let mut snapshot: HashMap<FillKey, ShapePolySet> = HashMap::new();
+        let mut snapshot = HashMap::new();
         for (i, info) in zones.iter().enumerate() {
             if info.zone.is_rule_area {
                 continue;
@@ -926,7 +926,7 @@ impl Refill<'_> {
             for layer in info.zone.layers.and(board_cu).and(snapshot_layers).seq() {
                 if let Some(fill) = live_fill(&zones, state, None, i, layer) {
                     if fill.outline_count() > 0 {
-                        snapshot.insert((i, layer), fill.clone_drop_triangulation());
+                        snapshot.insert((i, layer), fill);
                     }
                 }
             }
@@ -949,6 +949,7 @@ impl Refill<'_> {
             })
             .collect();
         let rule_memo = std::mem::take(&mut worker.expr.caches.memo);
+        drop(snapshot);
         drop(worker);
         drop(zones);
         self.state.rule_memo = rule_memo;

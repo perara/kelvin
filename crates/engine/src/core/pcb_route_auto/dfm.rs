@@ -217,11 +217,11 @@ fn trial(board: &Board, inputs: &RouterInputs, edit: &Edit, entry: &Entry, ids: 
     }
     for track in &edit.tracks {
         let seg = Seg::new(track.start, track.end);
-        if after.zones.iter().any(|z| {
+        if board.zones.iter().enumerate().any(|(index, z)| {
             z.net != track.net
                 && z.is_filled
                 && z.fills.contains_key(&track.layer)
-                && z.fill_poly_set(track.layer).collide_seg(&seg, track.width / 2, None, None)
+                && crate::pcb::connectivity::algo::zone_fill_poly_set(board, index, track.layer).collide_seg(&seg, track.width / 2, None, None)
         }) {
             return Err("foreign zone fill".into());
         }

@@ -790,6 +790,9 @@ pub(super) fn route(plan: &Plan, base_board: &Board, inputs: &RouterInputs, tool
     let Laid { mut log, mut failed, passes, spent, stages, necks, field: mut field_stats, per_connection, rebuilt, cut, mut tool } = laid;
     field_stats.tiles = Default::default();
     let mut fills = checkpoints.fills;
+    if fills.refilled() {
+        super::pcb_route_verify::release_route_scratch();
+    }
     let mut pairs = if plan.pairs && !job.cancelled() {
         job.set_phase(Phase::Tuning);
         match_lengths(plan, base_board, inputs, &rules.borrow(), &mut log, &mut fills, job)

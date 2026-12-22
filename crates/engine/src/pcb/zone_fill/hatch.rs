@@ -1,6 +1,7 @@
 // Port of KiCad 10.0.8 pcbnew/zone_filler.cpp: ZONE_FILLER::buildHatchZoneThermalRings, addHatchFillTypeOnZone and
 // refillZoneFromCache.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::PoisonError;
 
@@ -259,9 +260,9 @@ impl Filler<'_> {
         self.state.refused.lock().unwrap_or_else(PoisonError::into_inner).insert(zone);
     }
 
-    pub(super) fn refill_zone_from_cache(&self, zone: usize, layer: PcbLayerId, snapshot: &HashMap<FillKey, ShapePolySet>) -> Option<Refilled> {
+    pub(super) fn refill_zone_from_cache(&self, zone: usize, layer: PcbLayerId, snapshot: &HashMap<FillKey, Cow<'_, ShapePolySet>>) -> Option<Refilled> {
         let key = (zone, layer);
-        let mut fill = self.state.pre_knockout_fill.get(&key)?.clone();
+        let source = self.state.pre_knockout_fill.get(&key)?;
         let this = &self.zones[zone];
         let mut zone_bbox = this.bbox;
         zone_bbox.inflate_by(self.state.worst_clearance + EXTRA_CLEARANCE);
@@ -310,10 +311,10 @@ impl Filler<'_> {
                 super::memo::inflate_round(self.memo, other_fill, amount, max_error)
             })
             .collect();
-        for poly in &inflated {
-            diff_net_knockouts.append_set(poly);
-        }
         let knockouts_applied = !inflated.is_empty();
+        for poly in inflated {
+            diff_net_knockouts.append_owned(poly);
+        }
 
         let mut hash = Mmh3Hash::new(REFILL_HASH_SEED);
         add_hash(&mut hash, &diff_net_knockouts);
@@ -329,13 +330,14 @@ impl Filler<'_> {
         let empty = ShapePolySet::new();
         let apron_cache = self.state.same_net_apron.get(&key).unwrap_or(&empty);
         let memo_key = (self.zones[zone].zone.fill_mode != ZoneFillMode::HatchPattern)
-            .then(|| self.memo.and_then(|memo| memo.poly_key(5, &[&fill, apron_cache, &diff_net_knockouts, &same_net_knockouts], &[self.zones[zone].zone.min_thickness as i64, self.max_error as i64, knockouts_applied as i64])))
+            .then(|| self.memo.and_then(|memo| memo.poly_key(5, &[source, apron_cache, &diff_net_knockouts, &same_net_knockouts], &[self.zones[zone].zone.min_thickness as i64, self.max_error as i64, knockouts_applied as i64])))
             .flatten();
         let started = std::time::Instant::now();
         if let Some(done) = memo_key.and_then(|key| super::memo::get_refill(self.memo, key)) {
             let fill = done.fill.clone_drop_triangulation();
             return Some(Refilled { cache: Some((knockout_hash, fill.clone())), fill });
         }
+        let mut fill = source.clone();
         if diff_net_knockouts.outline_count() > 0 {
             fill.boolean_subtract(&diff_net_knockouts);
         }
