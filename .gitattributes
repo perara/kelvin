@@ -9,3 +9,4 @@ docs/polish-list.md merge=union
 *.gif binary
 *.bmp binary
 *.cmd text eol=crlf
+*.patch whitespace=-space-before-tab

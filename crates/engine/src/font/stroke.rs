@@ -13,12 +13,18 @@ const SUPER_SUB_SIZE: f64 = 0.8;
 const SUBSCRIPT_BASELINE_OFFSET: f64 = 0.15;
 const SUPERSCRIPT_BASELINE_OFFSET: f64 = -0.35;
 
+#[cfg(test)]
 const NEWSTROKE_FONT: &str = include_str!("newstroke_font.txt");
 
 include!(concat!(env!("OUT_DIR"), "/stroke.rs"));
 
+struct Page {
+    entries: Vec<u8>,
+    glyphs: [OnceLock<StrokeGlyph>; PAGE],
+}
+
 pub struct StrokeFont {
-    pages: [OnceLock<Box<[OnceLock<StrokeGlyph>; PAGE]>>; PAGES.len()],
+    pages: [OnceLock<Box<Page>>; PAGES.len() - 1],
 }
 
 pub struct TextRun {
@@ -58,7 +64,7 @@ fn load_glyph(entry: &[u8]) -> StrokeGlyph {
 
 impl StrokeFont {
     pub fn default_font() -> &'static StrokeFont {
-        static FONT: StrokeFont = StrokeFont { pages: [const { OnceLock::new() }; PAGES.len()] };
+        static FONT: StrokeFont = StrokeFont { pages: [const { OnceLock::new() }; PAGES.len() - 1] };
         &FONT
     }
 
@@ -73,8 +79,12 @@ impl StrokeFont {
     fn loaded(&self, index: usize) -> &StrokeGlyph {
         let page = index / PAGE;
         let slot = index % PAGE;
-        let glyphs = self.pages[page].get_or_init(|| Box::new([const { OnceLock::new() }; PAGE]));
-        glyphs[slot].get_or_init(|| load_glyph(NEWSTROKE_FONT[PAGES[page]..].lines().nth(slot).unwrap().as_bytes()))
+        let data = self.pages[page].get_or_init(|| {
+            let packed = include_bytes!(concat!(env!("OUT_DIR"), "/stroke.bin"));
+            let entries = miniz_oxide::inflate::decompress_to_vec(&packed[PAGES[page]..PAGES[page + 1]]).unwrap();
+            Box::new(Page { entries, glyphs: [const { OnceLock::new() }; PAGE] })
+        });
+        data.glyphs[slot].get_or_init(|| load_glyph(data.entries.split(|&b| b == b'\n').nth(slot).unwrap()))
     }
 
     pub fn interline(&self, glyph_height: f64, metrics: &super::attributes::Metrics) -> f64 {
