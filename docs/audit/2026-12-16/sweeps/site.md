@@ -4,7 +4,7 @@ The completed run and its limits are in [the sweep report](README.md#quiet-perfo
 
 ## Run it
 
-1. Run the whole scoreboard on the PC, on a quiet machine (`docs/speed/README.md`; `docs/progress/v02-bench.md` plans `--runs 3 --timeout 300 --quiet-check` for it). Do not use `--job`, `--board` or `--reuse`. Copy `scoreboard.json` and `scoreboard.md` from the same run into `docs/speed/`.
+1. Run the whole scoreboard on the PC, on a quiet machine (`docs/speed/README.md`; [`docs/progress/v02-bench.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-bench.md) plans `--runs 3 --timeout 300 --quiet-check` for it). Do not use `--job`, `--board` or `--reuse`. Copy `scoreboard.json` and `scoreboard.md` from the same run into `docs/speed/`.
 2. Measure the four manual values below.
 3. Fill in `site/measured.json`. `scoreboard.date` and `scoreboard.head` are copied from the new `scoreboard.json`; they are your sign-off that this run is the one to publish.
 4. Generate, bake, check and build:
@@ -24,7 +24,7 @@ The bake needs numpy, scipy and Pillow, which this MacBook's `python3` has.
 
 Each block in `measured.json` also takes `source.date` (ISO, after 2026-12-08), `source.commit` and `source.command`.
 
-| Field | What to measure | How it was measured last (`docs/progress/v02-bench.md`) | Published now |
+| Field | What to measure | How it was measured last ([`docs/progress/v02-bench.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-bench.md)) | Published now |
 | --- | --- | --- | --- |
 | `idle_memory.kicad_mb`, `kelvin_mb`, `runs` | Working set with the Jetson AGX Thor board open and no view: `pcbnew` and `kelvin mcp`. Median of the runs. | PC, `C:/kelvin-build/tmp-v02-bench/mem.sh` | 594, 240, 3 |
 | `mcp_tools.default`, `full` | Tools in `tools/list`, without and with `--full-tools` | `echo '[]' > calls.json; python3 tools/ax/mcp_session.py --kelvin <kelvin> --calls calls.json`, then add `--flag=--full-tools` | 4, 679 |

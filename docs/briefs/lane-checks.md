@@ -1,6 +1,6 @@
 # Lane `checks`: DRC, ERC, properties, the rule editor, the checks panel
 
-Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-checks`. Lane index: `docs/progress/lane-checks.md`.
+Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-checks`. Lane index: [`docs/progress/lane-checks.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-checks.md).
 
 Design bar: `docs/design-bar.md` applies to drc-rule-editor and ui-checks (rule 13 of `lanes.md`).
 
@@ -43,7 +43,7 @@ The two router rows come back to you, in the stream `router` (lane board did not
 
 ## Scope move of 2026-11-23 09:50
 
-The row "Python scripting: pcbnew package, board read calls" (`LoadBoard`, `GetBoard`, `BOARD`, `FOOTPRINT` and the read calls that the row lists) is yours, in the stream `checks-extra` (from lane plugins, which keeps the other SWIG classes and the five plugins). Read `docs/progress/lane-plugins.md` for where the package lives and how its oracle calls run.
+The row "Python scripting: pcbnew package, board read calls" (`LoadBoard`, `GetBoard`, `BOARD`, `FOOTPRINT` and the read calls that the row lists) is yours, in the stream `checks-extra` (from lane plugins, which keeps the other SWIG classes and the five plugins). Read [`docs/progress/lane-plugins.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-plugins.md) for where the package lives and how its oracle calls run.
 
 ## Scope move of 2026-11-23 12:56
 

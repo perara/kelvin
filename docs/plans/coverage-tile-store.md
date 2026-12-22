@@ -2,7 +2,7 @@
 
 ## Problem
 
-The 2D renderer keeps one byte of coverage per pixel per visible layer, in an `Rgba8Unorm` array with four layers to a slice. Most of it is zero. The array must outlive the frame, because hover, net highlight, drag and edit rasterize only the changed layers and recomposite all of them (`docs/progress/v02-p004.md`, step 3 audit).
+The 2D renderer keeps one byte of coverage per pixel per visible layer, in an `Rgba8Unorm` array with four layers to a slice. Most of it is zero. The array must outlive the frame, because hover, net highlight, drag and edit rasterize only the changed layers and recomposite all of them ([`docs/progress/v02-p004.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-p004.md), step 3 audit).
 
 ## Measurements
 

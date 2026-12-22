@@ -1,6 +1,6 @@
 # Lane `views`: 3D model data and viewer, schematic canvas items, Gerber viewer, drawing-sheet editor, calculator
 
-Read `lanes.md` first; for the UI scopes read `ui.md`, section "Rules for these streams", and `docs/progress/app-wire.md`, section "Directory map for UI streams". Build directory: `C:/kelvin-build/target-views` (release profile for everything that builds `kelvin-app` or `kelvin-render`; debug for engine tests). Lane index: `docs/progress/lane-views.md`.
+Read `lanes.md` first; for the UI scopes read `ui.md`, section "Rules for these streams", and `docs/progress/app-wire.md`, section "Directory map for UI streams". Build directory: `C:/kelvin-build/target-views` (release profile for everything that builds `kelvin-app` or `kelvin-render`; debug for engine tests). Lane index: [`docs/progress/lane-views.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-views.md).
 
 Design bar: `docs/design-bar.md` applies to every scope of this lane (rule 13 of `lanes.md`).
 

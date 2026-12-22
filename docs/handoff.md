@@ -324,7 +324,7 @@ The router integration checkout is `~/Honey/kelvin-wt/base`. Retain the raw Wind
 
 ## Gardening handoff from 2026-12-09
 
-The handoff before this one (the stop of 2026-11-23 and the speed phase): `git show 270597329:docs/handoff.md`. The project: `AGENTS.md`. The full log of this phase: `docs/progress/v02-orchestrator.md` (entries of 2026-12-08 and 2026-12-09).
+The handoff before this one (the stop of 2026-11-23 and the speed phase): `git show 270597329:docs/handoff.md`. The project: `AGENTS.md`. The full log of this phase: [`docs/progress/v02-orchestrator.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-orchestrator.md) (entries of 2026-12-08 and 2026-12-09).
 
 ## 1. State
 

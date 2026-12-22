@@ -208,7 +208,7 @@ Later the same day:
 Open:
 - Numbers wait for the user's new run (hero meta description, speed, memory, the 12x).
 - No measurement supports "more token efficient with our MCP": `docs/ax/scoreboard.md` shows Kelvin's MCP arm using more tokens than KiCad's scripting arm. `copy.agents.stats` takes a third figure when one exists.
-- An autorouter section (the user's idea for section 2) waits for a real capture and numbers; the last lane figures are in `docs/progress/v02-orchestrator.md` (2026-12-08 01:58).
+- An autorouter section (the user's idea for section 2) waits for a real capture and numbers; the last lane figures are in [`docs/progress/v02-orchestrator.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-orchestrator.md) (2026-12-08 01:58).
 - Dead CSS of the removed parts is still in the files (`.cli-*`, `.files-*`, `.chips`, `.mcp`, `.points`, `.late`). `copy.alts` holds old alternates.
 - `og.png` shows the old copper and type. Screenshots will be retaken by the user (`route.webp` is hazy because the app dims the board while routing).
 - Phones still get a link to the download section, not a way to send the link to a desktop.

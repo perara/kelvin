@@ -1,6 +1,6 @@
 # Lane `interchange`: importers, the IPC API, version control
 
-Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-interchange`. Lane index: `docs/progress/lane-interchange.md`.
+Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-interchange`. Lane index: [`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md).
 
 Design bar: `docs/design-bar.md` applies to the version control UI (rule 13 of `lanes.md`).
 

@@ -8,7 +8,7 @@ The scope `dialogs-sch` moves from lane shell to lane views (orchestrator decisi
 
 How a dialog is built (lane shell, form system stays with lane shell): a `static Dialog` in `crates/app/src/dialogs/sch/` (or `pcb/`) names the engine command or query, the `Control` list (section, label, picker, help), `args` (values to command arguments), `shown` (conditional controls), `load` (fills from the selection), `closed`. Register it in `dialogs/sch.rs` `DIALOGS`; open it with `crate::dialogs::open(s, &DIALOG)` from an `Action` row in `shell/keymap.rs` and `shell/mod.rs`. `Form::of_dialog` accepts an engine command or an engine query. A dialog loads from the selection each time (reset the fields first, see `dialogs/pcb/track_via_properties.rs`: restored last values would otherwise stay in fields that `load` does not fill). Scenes go into the list at the end of `shell/mod.rs`; judge each snapshot on a project copy. New app tests go into a test file of the scope, not into `dialog_tests.rs` (rule 25).
 
-The status of each row is in the ledger; the history of lane shell is in the Reports of `docs/progress/lane-shell.md` and in this file below.
+The status of each row is in the ledger; the history of lane shell is in the Reports of [`docs/progress/lane-shell.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-shell.md) and in this file below.
 
 ## Additions to the dialog form (2026-11-19)
 
@@ -125,7 +125,7 @@ The user's task (the rule of 2026-11-19, step 2):
 - How often: a few times in a project; before each release.
 - Shortest path: File > Plot opens the form with the defaults of KiCad's dialog and the project directory as the output; Enter plots every sheet. The common case needs no field. The less common case (one sheet, black and white, a variant, a theme) is a change of one field.
 - The form is the export form of the board exports (slice 2 of `dialogs-pcb.md`) with a job in the place of a query: the arguments are the parameters of `jobs::ExportSchPlot` under their own names, so the same values give the same result as `kicad-cli sch export` and as a jobset. The output is a directory for every format, as KiCad's dialog has it; the PDF takes the project's name.
-- A limit that the form says: the engine's plot job reads the saved schematic files; KiCad's dialog plots the schematic in memory. When the schematic has unsaved changes, the form says so before the write ("Unsaved changes are not in the plot. Save first.") and does not save for the user. This is a need of lane schematic (see `docs/progress/lane-shell.md`, "For the orchestrator").
+- A limit that the form says: the engine's plot job reads the saved schematic files; KiCad's dialog plots the schematic in memory. When the schematic has unsaved changes, the form says so before the write ("Unsaved changes are not in the plot. Save first.") and does not save for the user. This is a need of lane schematic (see [`docs/progress/lane-shell.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-shell.md), "For the orchestrator").
 - States: no schematic, unsaved changes (notice), a refusal (the job's message in the footer, the form stays), written (the toast names the files and the job's own messages), long output (several files: the toast names the count and the directory).
 
 Result (20:14):

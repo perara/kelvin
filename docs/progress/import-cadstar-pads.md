@@ -21,7 +21,7 @@ Branch `t3/import-cadstar-pads`. Build directory `C:/kelvin-build/target-import-
 
 ## Slice 2 (CADSTAR schematic and parts library), in progress
 
-Lane `interchange` (`docs/progress/lane-interchange.md`) since 2026-11-18: branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`.
+Lane `interchange` ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)) since 2026-11-18: branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`.
 
 Corpus: `qa/data/eeschema/io/cadstar/` holds one schematic archive (`issue14447_arc_connection.csa`) and two parts libraries (`dummycadstarlib.lib`, `dummycadstarlibwithheader.lib`, 100 parts each).
 

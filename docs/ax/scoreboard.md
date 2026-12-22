@@ -14,11 +14,11 @@ Tasks 1 to 12 are the tuning set: their text and solutions have been in the repo
 | KiCad | 10.0.8 (`kicad-cli`, `kipython` with `pcbnew`) |
 | Host | the Windows PC, both arms |
 | Date | run1: 2026-12-04 23:20 to 2026-12-05 00:25 (GMT) |
-| Checks | KiCad 10.0.8 DRC (`--severity-all --refill-zones`), ERC and netlist on the saved files, run with the seed's own project and rule files and compared per rule with the unchanged corpus project, plus each task's own assertions, plus two on every task: the project's rules kept, and every design file the task does not write byte-identical. Every check fails on the seeded copy, passes on a hand-solved copy, and fails on a plausible wrong answer where the critic found one (`docs/progress/v02-bench.md`) |
+| Checks | KiCad 10.0.8 DRC (`--severity-all --refill-zones`), ERC and netlist on the saved files, run with the seed's own project and rule files and compared per rule with the unchanged corpus project, plus each task's own assertions, plus two on every task: the project's rules kept, and every design file the task does not write byte-identical. Every check fails on the seeded copy, passes on a hand-solved copy, and fails on a plausible wrong answer where the critic found one ([`docs/progress/v02-bench.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-bench.md)) |
 
 Tokens are the sum, over every model the run billed, of input, cache read, cache write and output tokens from Claude Code's own usage report. That count includes Claude Code's system prompt and tool schemas: a one-line prompt with no tool use costs 7,342 tokens without MCP and 12,408 with the Kelvin MCP (measured on the Mac; 7,672 without MCP on the PC). Most of every total is cache reads, which cost a twentieth of fresh input, so the tables also give the parts: fresh input (input plus cache write), cache read, output, and a cost-weighted total. The cost-weighted total is the billed cost in Sonnet 5.5 input tokens ($2 per million): input + 2 x cache write (Claude Code writes the 1-hour cache) + 0.05 x cache read + 5 x output, with Haiku tokens at Haiku's prices; it reproduces Claude Code's `costUSD` exactly. Tool calls count `tool_use` blocks.
 
-**Wall times are under load.** Other lanes built on the same PC during run1, so the wall seconds are indicative only. The timed scoreboard runs (three repeats, cleaned machines) belong to the benchmark phase after the code phase. Their command is in `docs/progress/v02-bench.md`.
+**Wall times are under load.** Other lanes built on the same PC during run1, so the wall seconds are indicative only. The timed scoreboard runs (three repeats, cleaned machines) belong to the benchmark phase after the code phase. Their command is in [`docs/progress/v02-bench.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-bench.md).
 
 Caveat: KiCad's 3D model install on the PC is partial (the installer stopped while extracting models after `Transformer_THT`). Task 12 counts footprints whose model file is missing, so both arms see the same missing files.
 
@@ -64,7 +64,7 @@ Totals are the median of the three per-repeat totals, as in `release-0.2.0.md`. 
 | 11 (held out) | 36,500 / 40,300 / 44,150 | 40,300 | 60,550 | 0.67 | 5 / 5 / 5 | 4 | 3/3 |
 | 12 (held out) | 24,550 / 21,400 / 24,500 | 24,500 | 58,750 | 0.42 | 4 / 3 / 4 | 8 | 3/3 |
 
-The lane that tuned Kelvin read no held-out transcript. Earlier single passes had two held-out failures (task 12, the studio 3D picture; since fixed), which the orchestrator read and passed on in generic terms. Task 9's one failure here (repeat 1) is not yet explained. Calibration passes are in `docs/progress/v02-ax-eff.md`.
+The lane that tuned Kelvin read no held-out transcript. Earlier single passes had two held-out failures (task 12, the studio 3D picture; since fixed), which the orchestrator read and passed on in generic terms. Task 9's one failure here (repeat 1) is not yet explained. Calibration passes are in [`docs/progress/v02-ax-eff.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-ax-eff.md).
 
 ### Addendum 2026-12-08: tasks 6 and 9 again, on `v02` `e5abe24fd`
 

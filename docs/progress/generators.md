@@ -1,6 +1,6 @@
 # Scope `generators`
 
-Lane `board` (`docs/progress/lane-board.md`). Brief: `docs/briefs/wave6.md`, section `generators`. Branch `t3/board-lane-port`.
+Lane `board` ([`docs/progress/lane-board.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-board.md)). Brief: `docs/briefs/wave6.md`, section `generators`. Branch `t3/board-lane-port`.
 
 ## Slice 1: rebuild of tuning patterns
 

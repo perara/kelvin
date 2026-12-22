@@ -1,6 +1,6 @@
 # Idle working set and MCP counts
 
-`tools/ax/idle_memory.py` is ready for the PC. No memory number has been measured yet. The reference is `docs/progress/v02-bench.md`, "App at rest": `kelvin mcp` 240 MB, `pcbnew` 594 MB, median of 3, board loaded, no view.
+`tools/ax/idle_memory.py` is ready for the PC. No memory number has been measured yet. The reference is [`docs/progress/v02-bench.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-bench.md), "App at rest": `kelvin mcp` 240 MB, `pcbnew` 594 MB, median of 3, board loaded, no view.
 
 ## Run on the PC
 

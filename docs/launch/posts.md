@@ -16,7 +16,7 @@ All are today's published numbers. Swap them in one pass after 0.2 is measured.
 | Two jobs KiCad did not finish | IPC-2581: 300 s timeout, Kelvin 3.62 s. STEP: error, Kelvin 1.05 s | `copy.json`, `every.failed` |
 | CPU per frame, pan and zoom | 2.8 ms | README |
 | Lines of Rust | about 855,000 | `copy.json` |
-| Round trip | 767 files identical, 3 malformed files fail | `docs/progress/v02-orchestrator.md`, 8 December 11:06 |
+| Round trip | 767 files identical, 3 malformed files fail | [`docs/progress/v02-orchestrator.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-orchestrator.md), 8 December 11:06 |
 | Repo start | 16 November 2026 | first commit |
 
 Three lines to check before posting:

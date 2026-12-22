@@ -1,6 +1,6 @@
 # Stream import-misc
 
-Brief: `docs/briefs/wave5.md`, section `import-misc`. Since 2026-11-18 a scope of lane `interchange` (`docs/progress/lane-interchange.md`): branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Oracle copies under `D:/kelvin/oracle/import-misc/<format>/` and `D:/kelvin/oracle/import-<slug>/` (the shared harness).
+Brief: `docs/briefs/wave5.md`, section `import-misc`. Since 2026-11-18 a scope of lane `interchange` ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)): branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Oracle copies under `D:/kelvin/oracle/import-misc/<format>/` and `D:/kelvin/oracle/import-<slug>/` (the shared harness).
 
 Order: `kicad_legacy` (board, then schematic), `pcad`, `fabmaster`, `allegro`, `geda`, `ltspice`, then `ipc2581`, `odbpp`, `database`, `http_lib`.
 

@@ -1,6 +1,6 @@
 # Lane `output`: plots, fab output, barcodes, jobs, fonts
 
-Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-output`. Lane index: `docs/progress/lane-output.md`.
+Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-output`. Lane index: [`docs/progress/lane-output.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-output.md).
 
 Design bar: `docs/design-bar.md` applies to the barcode painter and any scene change (rule 13 of `lanes.md`).
 
@@ -28,7 +28,7 @@ fab-export has 39 commits that never reached `dev`, and its last merge of `dev-n
 
 ## Round 3, since 2026-11-20 03:00
 
-The six scopes above are closed (`docs/progress/lane-output.md`, "Now"). The order of the orchestrator of 03:00:
+The six scopes above are closed ([`docs/progress/lane-output.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-output.md), "Now"). The order of the orchestrator of 03:00:
 
 7. **Leftovers.** The cause of the two `pcb-scene-compare api_kitchen_sink` layers under the threshold; fixtures for the code that no corpus file reaches (rule-area flags of the BOM, hatching, DXF sketch mode, the PS image mask); a gate uses the `kelvin` binary of the profile and build directory of the running `xtask`.
 8. **3d-export** (moved from lane `views`). The 3D model export formats: `pcb export step`, `stpz`, `brep`, `xao`, `glb`, `stl`, `ply`, `u3d`, `3dpdf`, the rest of `vrml`, every option of the command, and the jobs. Source: `pcbnew/exporters/step/`. No OpenCASCADE: the `truck` crates and Kelvin's own code. The gate `model3d-compare <format>` is geometric (bodies, names, colours, bounding boxes, area and volume within a stated tolerance) with a second, independent read of the STEP output. Progress: `docs/progress/3d-export.md`.
