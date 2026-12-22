@@ -5,7 +5,7 @@ Base commit is b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71. Numbers refer to the 72
 | IDs | Decision | Comparison |
 |---|---|---|
 | 1, 5, 9, 18–25 | Reuse queue and tile storage, transfer expression caches together, restrict single-cell probes and filter geometry | exact paths, priorities, via and clearance decisions |
-| 2, 6, 7, 10, 39–44 | Compare complete symbol sources before reuse, borrow tokens, move lists and rows, share static descriptors, avoid repeated ordering | edits and reloads, ERC, malformed input, project trees |
+| 2, 6, 7, 10, 39–44 | Fingerprint complete symbol sources before reuse, borrow tokens, move lists and rows, share static descriptors, avoid repeated ordering | edits and reloads, ERC, malformed input, project trees |
 | 3, 56–59 | Session GPU and board input reuse, region bypass, aligned PNG readback | pixels across view and project changes, unaligned crops |
 | 8, 26–38 | Consume owned contours, limit temporary growth, remove repeated zone work | independent geometry oracle, cycles and equal priorities |
 | 11, 12, 15, 16, 45–50 | Simplify helpers, startup and help, scan canvases once, keep Rune diagnostics, convert sweeps once | output, rendering, interactions and SPICE |
@@ -19,9 +19,15 @@ Base commit is b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71. Numbers refer to the 72
 
 4. For independent reads in a single design, use one read-only script. For example, return `Array.from({length:10}, () => kelvin.summary("R1"))` from one call. Keep review, revision, save and error boundaries intact.
 13. Retain the original symbolized binaries. On Linux use `strip --strip-all -o dist/kelvin target/release/kelvin` and the same command for kelvin-app in a separate, empty distribution folder. Verify both build IDs with `readelf -n`.
-14. In a dedicated code checkout use `git sparse-checkout set --no-cone '/*' '!/assets/brand/site-concepts/'` to omit 36 optional mockups. Use a full checkout for the site and asset work. No tracked images are deleted.
+14. The default checkout omits 48 historical media files (142,809,509 bytes). [Website mockups and backup](https://github.com/perara/kelvin/tree/b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71/assets/brand/site-concepts), [earlier film exports and contact sheets](https://github.com/perara/kelvin/tree/b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71/assets/brand/film/out), and [superseded launch screenshots](https://github.com/perara/kelvin/tree/b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71/docs/launch/ready/rpcb/old) remain available in Git history. The shipped film and the media used by the site and application stay in the tree. Full clones still include past blobs.
 
-## Matched release runs
+## Follow-up
+
+The original pull request retained two complete symbol libraries in the lamp workload. The new cache compares a BLAKE3 digest of the complete file and checks that every requested name is present before reuse. On a miss Kelvin parses the entire library, verifies inheritance and projects only the symbols in use. Tables, ERC decisions and legacy formats still reload. The cache has at most 16 paths and skips files above 12 MiB or requests above 64 distinct names per library. Those are eligibility limits, not a memory cap. On glibc Linux, Kelvin also asks the allocator to return free pages after projecting a library of at least 1 MiB. Cache hits skip this step.
+
+The router checks a candidate's known direction and turn cost before optional nonnegative penalties. Interior cells share one tile-boundary check. Costs, tie order, budgets, checks and refusal behavior stay intact.
+
+## Earlier matched release runs
 
 Linux x86-64 at `6bb165196542bda5cb0dc6c9addae9406c82f42c` compared with the base above. Each row measures the complete executable. Workload costs overlap. The host was shared, so small wall-time changes are uncertain. The first build at `80ab550` used 1.88% more instructions for flipped IC and failed the coordinate-limit test. The revised distance calculation passed 500,000 generated comparisons. Precomputed direction costs matched 9,437,184 cases.
 

@@ -772,6 +772,7 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
         let vertical = on == crate::pcb::layer::B_CU || on.0 > 2 && on.0 % 4 == 0;
         let costs = &steps[usize::from(vertical)][usize::from(arrived.min(8))];
         let (lx, ly) = (x.rem_euclid(TILE), y.rem_euclid(TILE));
+        let interior = (1..TILE - 1).contains(&lx) && (1..TILE - 1).contains(&ly);
         for direction in 0..8u8 {
             let step = costs[usize::from(direction)];
             if step == NO_TURN {
@@ -786,16 +787,17 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
                 cut_by_window = true;
                 continue;
             }
-            let (next_tile, next_slot) = if (0..TILE).contains(&(lx + dx)) && (0..TILE).contains(&(ly + dy)) { (tile, (slot as i32 + dy * TILE + dx) as usize) } else { field.at(layer, nx, ny) };
+            let (next_tile, next_slot) = if interior || (0..TILE).contains(&(lx + dx)) && (0..TILE).contains(&(ly + dy)) { (tile, (slot as i32 + dy * TILE + dx) as usize) } else { field.at(layer, nx, ny) };
             let next = &mut field.tiles[next_tile][next_slot];
-            if next.slack < floor || next.cost <= cost + STEP {
+            let base = cost + step;
+            if next.slack < floor || next.cost <= base {
                 continue;
             }
             let split = if let Some(plane) = &request.plane {
                 let Some(cost) = plane.step(on, place(x, y), place(nx, ny), &mut reference) else {continue};
                 cost * STEP
             } else {0};
-            let next_cost = cost + split + step + tight(next.slack) + biased(layer, nx, ny) + guarded(layer, nx, ny);
+            let next_cost = base + split + tight(next.slack) + biased(layer, nx, ny) + guarded(layer, nx, ny);
             if next_cost < next.cost {
                 next.cost = next_cost;
                 next.from = direction;

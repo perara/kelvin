@@ -1,7 +1,7 @@
 // Port of KiCad 10.0.8 eeschema/erc/erc.cpp (TestLibSymbolIssues, TestFootprintLinkIssues) with CV::testFootprintLink
 // of cvpcb/cvpcb.cpp, for the global and project library tables.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::sync::{Arc, Mutex};
 use std::path::{Path, PathBuf};
@@ -20,22 +20,31 @@ use super::item::{ErcCode, ErcItem, ItemRef};
 use super::{Erc, mismatch};
 
 #[derive(Debug, Default, Clone)]
-pub(crate) struct SymbolCache(Arc<Mutex<HashMap<PathBuf, (String, Arc<SymbolLib>)>>>);
+pub(crate) struct SymbolCache(Arc<Mutex<HashMap<PathBuf, (blake3::Hash, Arc<SymbolLib>)>>>);
 
 impl SymbolCache {
-    fn parse(&self, path: &Path, text: String) -> Option<Arc<SymbolLib>> {
-        const LIMIT: usize = 12 * 1024 * 1024;
+    fn parse(&self, path: &Path, text: &str, wanted: &HashSet<&str>) -> Option<Arc<SymbolLib>> {
+        if wanted.len() > 64 || text.len() > 12 * 1024 * 1024 {
+            return parse_symbol_lib(text).ok().map(Arc::new);
+        }
+        let digest = blake3::hash(text.as_bytes());
         let entries = || self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some((_, lib)) = entries().get(path).filter(|(previous, _)| *previous == text) {
+        if let Some((previous, lib)) = entries().get(path)
+            && *previous == digest && wanted.iter().all(|name| lib.symbol(name).is_some())
+        {
             return Some(lib.clone());
         }
-        let lib = Arc::new(parse_symbol_lib(&text).ok()?);
-        if text.len() <= LIMIT {
-            let mut cache = entries();
-            cache.remove(path);
-            if cache.values().map(|(s, _)| s.len()).sum::<usize>() + text.len() <= LIMIT {
-                cache.insert(path.to_owned(), (text, lib.clone()));
-            }
+        let mut lib = parse_symbol_lib(text).ok()?;
+        lib.symbols = lib.symbols.iter().filter(|s| wanted.contains(s.name.as_str())).map(|s| mismatch::flatten(&lib, s)).collect();
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if text.len() >= 1024 * 1024 {
+            // A small projection can pin an entire freed parse arena in a long-lived session.
+            unsafe { libc::malloc_trim(0); }
+        }
+        let lib = Arc::new(lib);
+        let mut cache = entries();
+        if cache.len() < 16 || cache.contains_key(path) {
+            cache.insert(path.to_owned(), (digest, lib.clone()));
         }
         Some(lib)
     }
@@ -73,12 +82,12 @@ impl Libraries {
         self.environment.expand(uri, true)
     }
 
-    fn symbol_lib(&mut self, nickname: &str, library_type: &str, path: &Path) -> Option<&SymbolLib> {
+    fn symbol_lib(&mut self, nickname: &str, library_type: &str, path: &Path, wanted: Option<&HashSet<&str>>) -> Option<&SymbolLib> {
         if !self.symbol_libs.contains_key(nickname) {
             let lib = match library_type {
                 "Legacy" => LegacyLibCache::load(path).ok().map(|cache| Arc::new(cache.symbol_lib())),
-                _ => fs::read_to_string(path).ok().and_then(|text| match &self.cache {
-                    Some(cache) => cache.parse(path, text),
+                _ => fs::read_to_string(path).ok().and_then(|text| match self.cache.as_ref().zip(wanted) {
+                    Some((cache, names)) => cache.parse(path, &text, names),
                     None => parse_symbol_lib(&text).ok().map(Arc::new),
                 }),
             };
@@ -115,6 +124,15 @@ impl Erc<'_, '_> {
     pub(super) fn test_lib_symbol_issues(&mut self, libraries: &mut Libraries) {
         let design = self.netlist.design;
         let check_mismatch = self.enabled(ErcCode::LibSymbolMismatch);
+        let mut wanted = HashMap::<&str, HashSet<&str>>::new();
+        if libraries.cache.is_some() {
+            for item in design.schematic.screens.iter().flat_map(|s| &s.screen.items) {
+                if let SchItem::Symbol(symbol) = item {
+                    let id = &symbol.lib_id;
+                    wanted.entry(&id.lib_nickname).or_default().insert(&id.item_name);
+                }
+            }
+        }
         for screen in 0..design.schematic.screens.len() {
             let mut markers = Vec::new();
             for index in self.screen_symbols(screen) {
@@ -130,7 +148,7 @@ impl Erc<'_, '_> {
                     }
                     Some(row) => {
                         let uri = libraries.full_uri(&row.uri);
-                        match libraries.symbol_lib(lib_name, &row.library_type, &row.path) {
+                        match libraries.symbol_lib(lib_name, &row.library_type, &row.path, wanted.get(lib_name.as_str())) {
                             None => issue(format!("The symbol library '{}' was not found at '{uri}'", unescape_string(lib_name))),
                             Some(lib) => match lib.symbol(symbol_name) {
                                 None => issue(format!(
@@ -308,7 +326,7 @@ impl Libraries {
         if row.disabled {
             return SymbolLookup::Disabled;
         }
-        match self.symbol_lib(nickname, &row.library_type, &row.path) {
+        match self.symbol_lib(nickname, &row.library_type, &row.path, None) {
             None => SymbolLookup::Missing,
             Some(lib) => lib.symbol(symbol_name).map_or(SymbolLookup::Missing, |symbol| SymbolLookup::Found(mismatch::flatten(lib, symbol))),
         }
@@ -319,9 +337,16 @@ impl Libraries {
 fn erc_reuses_only_identical_symbol_sources() {
     let cache = SymbolCache::default();
     let path = Path::new("example.kicad_sym");
-    let text = "(kicad_symbol_lib (version 20231120) (generator test))";
-    let first = cache.parse(path, text.into()).unwrap();
-    assert!(Arc::ptr_eq(&first, &cache.parse(path, text.into()).unwrap()));
-    assert!(cache.parse(path, "invalid".into()).is_none());
-    assert!(!Arc::ptr_eq(&first, &cache.parse(path, text.replace("test", "edit")).unwrap()));
+    let text = r#"(kicad_symbol_lib (version 20231120) (generator test)
+        (symbol "R") (symbol "S" (extends "R")) (symbol "T"))"#;
+    let wanted = HashSet::from(["S"]);
+    let first = cache.parse(path, text, &wanted).unwrap();
+    let full = parse_symbol_lib(text).unwrap();
+    assert_eq!(first.symbols, [mismatch::flatten(&full, full.symbol("S").unwrap())]);
+    assert!(Arc::ptr_eq(&first, &cache.parse(path, text, &wanted).unwrap()));
+    assert!(cache.parse(path, "invalid", &wanted).is_none());
+    assert!(!Arc::ptr_eq(&first, &cache.parse(path, &text.replace("test", "edit"), &wanted).unwrap()));
+    let changed = cache.parse(path, text, &HashSet::from(["T"])).unwrap();
+    assert!(changed.symbol("T").is_some());
+    assert!(cache.parse(path, text, &wanted).unwrap().symbol("S").is_some());
 }
