@@ -768,10 +768,13 @@ impl Renderer {
     fn draw_composite(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, pass: &mut wgpu::RenderPass<'_>, target: CompositeTarget, rect: [f32; 4], layers: u32) {
         let (Some(coverage), Some(paint), Some(lit)) = (&self.coverage, &self.paint, &self.lit) else { return };
         let key = (target.format, self.more_coverage.is_some());
-        let index = self.composite_pipelines.iter().position(|(k, _)| *k == key).unwrap_or_else(|| {
-            self.composite_pipelines.push((key, self.composite_pipeline(device, key.0, key.1)));
-            self.composite_pipelines.len() - 1
-        });
+        let index = match self.composite_pipelines.iter().position(|(k, _)| *k == key) {
+            Some(index) => index,
+            None => {
+                self.composite_pipelines.push((key, self.composite_pipeline(device, key.0, key.1)));
+                self.composite_pipelines.len() - 1
+            }
+        };
         if self.composite_bind.is_none() {
             self.composite_bind = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("kelvin composite"),
