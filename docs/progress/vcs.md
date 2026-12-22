@@ -1,6 +1,6 @@
 # Stream vcs
 
-Scope `vcs` of lane interchange (`docs/progress/lane-interchange.md`), branch `t3/interchange-lane-port`. Build dir: `CARGO_TARGET_DIR=C:/kelvin-build/target-interchange`. Temporary repositories: `D:/kelvin/tmp/vcs` (unit tests) and `D:/kelvin/tmp/vcs-gate` (the gate). Integration branch: `dev-next`.
+Scope `vcs` of lane interchange ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)), branch `t3/interchange-lane-port`. Build dir: `CARGO_TARGET_DIR=C:/kelvin-build/target-interchange`. Temporary repositories: `D:/kelvin/tmp/vcs` (unit tests) and `D:/kelvin/tmp/vcs-gate` (the gate). Integration branch: `dev-next`.
 
 Gate: `cargo xtask vcs` (`xtask/src/vcs.rs`), and the unit tests of `crates/engine/src/vcs/` and `crates/engine/src/core/vcs_tests.rs`. Each of the 21 gate cases builds repositories with the `git` program, runs an engine function on one and the plain `git` command on a twin (or reads the answer of `git`), and compares the two states: symbolic HEAD, tree hash, index with modes and stages, status, and every file. Cases: status, log, diff, branches, commit-and-amend, switch, revert, clone, fetch, pull-up-to-date, pull-fast-forward, pull-merge, pull-rebase, pull-conflict, push, reset-to-upstream, rebase-onto-upstream, pcb-merge, history-snapshot-and-restore, history-savers, history-size-limit. No case or test contacts a network: a remote is a bare repository on drive D.
 
@@ -66,7 +66,7 @@ Test command: `CARGO_TARGET_DIR=C:/kelvin-build/target-interchange TMP=D:/kelvin
 
 ## Lane base (2026-11-18)
 
-The stream is now scope vcs of lane interchange (`docs/progress/lane-interchange.md`). The commits after `5ebfcd4f` (savers, size limit, settings paths, secret store, `xtask vcs`, board merge) compiled for the first time on the lane base. The first vcs slice of the lane gated them with `cargo xtask vcs` and added them to the rows and the public API above.
+The stream is now scope vcs of lane interchange ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)). The commits after `5ebfcd4f` (savers, size limit, settings paths, secret store, `xtask vcs`, board merge) compiled for the first time on the lane base. The first vcs slice of the lane gated them with `cargo xtask vcs` and added them to the rows and the public API above.
 
 Two test decisions at the lane base:
 

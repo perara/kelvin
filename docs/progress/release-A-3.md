@@ -2,7 +2,7 @@
 
 Lead: thread `thread:delegated-task:command%3Amcp%3Aecd49ecc-e32f-4985-8129-a149e4b0dc7a%3Adelegate-task%3Ab1c55ec4-988d-4f69-9ade-72cf29d16c1d` (Sonnet 5.5), MacBook.
 Integration branch `int/A-3` (worktree link `~/Honey/kelvin-wt/int-A-3`), cut from `v02` at `051e6bb96`. Seat: `seat-mac` through `~/kelvin-build/mac-seat` (shared with A-1, A-2, R-1 logic); app tests and renders on PC `seat-app1` / `seat-app2`.
-Resume from this file, then `docs/plans/2026-12-09-release/LEAD-BRIEF.md` and `EXECUTION.md`.
+Resume from this file, then [`docs/plans/2026-12-09-release/LEAD-BRIEF.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/LEAD-BRIEF.md) and `EXECUTION.md`.
 
 ## Packages
 
@@ -120,4 +120,4 @@ A designer running a long job should choose a review mode once per project, see 
 - Judged the 19 images in PC seat scratch `a7d-shots`. Fixed the notice overlap, clipped project title and hidden part names at caa68d921, merged at 3c721847b. T-C took the next slot before the corrected scenes.
 - Merged 27f9ec1ac at 06e73a164. Kept the focused bar, find and presence notices, automatic script tracking and manual acceptance feedback. Replaced the stale file approval toast with a refusal. No toast calls remain in changed app files.
 - At 4a5f310d4, after O-L, 53 app tests passed, 0 failed and 2 were ignored in 11.47 s. App build and 20 PNGs across 12 probes passed. Judged all in PC seat scratch `a7d-final`, including focused split review. Logs `a7d-final.log` and `a7d-final-agent-*.log`. Released to T-C. Removed an unused import after the build.
-- A7d ready. See `docs/plans/2026-12-09-release/done/A7d.md`. At the combined merge preserve the moved proposal card alongside the focused run card. Combined A9d host remains outside this proof.
+- A7d ready. See [`docs/plans/2026-12-09-release/done/A7d.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/A7d.md). At the combined merge preserve the moved proposal card alongside the focused run card. Combined A9d host remains outside this proof.

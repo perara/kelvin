@@ -1,6 +1,6 @@
 # router-board progress
 
-Lane `board` since 2026-11-18 (branch `t3/board-lane-port`, build directory `C:/kelvin-build/target-board`, lane index `docs/progress/lane-board.md`). Slice 1 was done on `t3/route-board-track`. Brief `docs/briefs/router-board.md`.
+Lane `board` since 2026-11-18 (branch `t3/board-lane-port`, build directory `C:/kelvin-build/target-board`, lane index [`docs/progress/lane-board.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-board.md)). Slice 1 was done on `t3/route-board-track`. Brief `docs/briefs/router-board.md`.
 
 ## Slice 1: one routed track on a real board
 
@@ -63,7 +63,7 @@ Slice 2. Release build of `249b540` in `C:/kelvin-build/target-board`, on 2026-1
   - Completed (route time in release): `ecc83-pp` 5 ms, `sonde xilinx` 76 ms, `video` 106 ms, `pic_programmer` 56 ms, `interf_u` 15 ms, `multichannel_mixer` 18 ms, `StickHub` 24 ms, `CM5_MINIMA_3` 79 ms, `kit-dev-coldfire-xilinx_5213` `Net-(U203-R2OUT)` 53 ms. Each: undo and redo exact, `kicad-cli pcb upgrade --force` keeps the saved file, 0 added violations and 0 added unconnected items in `kicad-cli pcb drc --refill-zones`.
   - `CM5_MINIMA_3` passes now: its DRC ran to the end alone, as slice 1 asked. The whole run took 75 s.
   - Broken: `One-Air-Max` `/RX_CE`, the zone split of slice 1 (added unconnected +1). `board.route` still makes a one-click route on B.Cu. The session steps can now place the vias of the original route (`route.place_via`); the one-call command does not.
-- Tests: `core/route_tests.rs` 7 of 7. Whole suite (debug) after the merge of `dev-next` `ad61fa4`: 1,220 run, 1,219 passed; the one failure is a file race in a schematic test (`docs/progress/lane-board.md`, last report).
+- Tests: `core/route_tests.rs` 7 of 7. Whole suite (debug) after the merge of `dev-next` `ad61fa4`: 1,220 run, 1,219 passed; the one failure is a file race in a schematic test ([`docs/progress/lane-board.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-board.md), last report).
 
 ## Slice 2: the routing session
 

@@ -211,6 +211,9 @@ fn help_and_version_exit_codes_follow_kicad_cli() {
     assert_eq!(run("kicad-cli").code, 1);
     assert!(run("kicad-cli").stdout.starts_with("Usage: kicad-cli [--version] [--help]"));
     assert_eq!(run("kicad-cli --version").code, 0);
+    for command in ["version", "-v", "--version"] {
+        assert_eq!(run(&format!("kicad-cli {command}")).stdout, run("kicad-cli version --format plain").stdout);
+    }
     assert_eq!(run("kicad-cli version --format commit").code, 0);
     assert_eq!(run("kicad-cli version --format other").code, 1);
     assert_eq!(run("kicad-cli pcb --help").code, 0);

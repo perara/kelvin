@@ -44,7 +44,10 @@ pub fn answer(args: &[String]) -> Option<String> {
     Some(text.trim_end().to_string())
 }
 
-pub fn relabel(args: &[String], stdout: &str) -> String {
+pub fn relabel<'a>(args: &[String], stdout: &'a str) -> std::borrow::Cow<'a, str> {
+    if !stdout.contains("Usage: ") {
+        return stdout.into();
+    }
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let root = tree();
     let (chain, label) = match words.as_slice() {
@@ -59,7 +62,7 @@ pub fn relabel(args: &[String], stdout: &str) -> String {
         [.., parent, command] => format!("{} {}", parent.name, command.name),
         _ => root.name.to_string(),
     };
-    stdout.replacen(&format!("Usage: {kicad} ["), &format!("Usage: {label} ["), 1)
+    stdout.replacen(&format!("Usage: {kicad} ["), &format!("Usage: {label} ["), 1).into()
 }
 
 fn located<'a>(root: &'a Command, words: &[&str]) -> Vec<&'a Command> {
@@ -158,4 +161,10 @@ fn studio_render() -> String {
         presets.join(", "),
         from_tree(&["pcb", "render"])
     )
+}
+
+#[test]
+fn relabel_only_changes_command_usage() {
+    assert!(matches!(relabel(&[], "0.2.1"), std::borrow::Cow::Borrowed(_)));
+    assert_eq!(relabel(&[], "error\nUsage: kicad-cli [options]"), "error\nUsage: kelvin [options]");
 }

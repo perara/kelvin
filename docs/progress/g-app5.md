@@ -140,7 +140,7 @@ afterwards finds no code, script or manifest reference. Docs that named it were
 updated in place, keeping their historical text and adding the deletion:
 `docs/progress/canvas.md` (the build and headless-run commands it gave are
 replaced by a deletion note), `docs/polish/audit-2.md`,
-`docs/progress/lane-checks.md`, `docs/progress/v02-orchestrator.md` and
+[`docs/progress/lane-checks.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-checks.md), [`docs/progress/v02-orchestrator.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-orchestrator.md) and
 `progress.md`.
 
 Verify (PC): check exit 0 with warnings identical to item 3; test count stays

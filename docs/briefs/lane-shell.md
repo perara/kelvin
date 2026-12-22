@@ -1,6 +1,6 @@
 # Lane `shell`: the app shell, palette, tools, inspector, layers, setup, project manager, dialogs
 
-Read `lanes.md` first, then `ui.md`, section "Rules for these streams", and `docs/progress/app-wire.md`, sections "Directory map for UI streams" and "Decisions". Build directory: `C:/kelvin-build/target-shell` (release profile only). Lane index: `docs/progress/lane-shell.md`.
+Read `lanes.md` first, then `ui.md`, section "Rules for these streams", and `docs/progress/app-wire.md`, sections "Directory map for UI streams" and "Decisions". Build directory: `C:/kelvin-build/target-shell` (release profile only). Lane index: [`docs/progress/lane-shell.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-shell.md).
 
 ## The design bar
 

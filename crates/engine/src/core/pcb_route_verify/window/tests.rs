@@ -39,6 +39,9 @@ fn a_window_never_answers_clean_for_a_whole_board_code() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].code, DrcCode::LengthOutOfRange);
     assert_eq!(found[0].items, whole[0].items);
+    let added = BTreeSet::from([board.tracks[0].uuid()]);
+    assert_eq!(window.check_added(Box2I::default(), &codes, &added, &job).unwrap_err(), found[0].code.title());
+    window.check_added(Box2I::default(), &codes, &BTreeSet::new(), &job).unwrap();
 }
 
 fn keys(issues: &[Violation], rect: Box2I) -> Vec<(DrcCode, Option<i32>, i32, i32, Vec<Kiid>)> {

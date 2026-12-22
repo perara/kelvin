@@ -324,7 +324,7 @@ The router integration checkout is `~/Honey/kelvin-wt/base`. Retain the raw Wind
 
 ## Gardening handoff from 2026-12-09
 
-The handoff before this one (the stop of 2026-11-23 and the speed phase): `git show 270597329:docs/handoff.md`. The project: `AGENTS.md`. The full log of this phase: `docs/progress/v02-orchestrator.md` (entries of 2026-12-08 and 2026-12-09).
+The handoff before this one (the stop of 2026-11-23 and the speed phase): `git show 270597329:docs/handoff.md`. The project: `AGENTS.md`. The full log of this phase: [`docs/progress/v02-orchestrator.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-orchestrator.md) (entries of 2026-12-08 and 2026-12-09).
 
 ## 1. State
 
@@ -365,7 +365,7 @@ Verified against the tree on 2026-12-09: the legacy schematic writer (`crates/en
 4. **Lanes C1 and C2, stopped, not merged.** C1 (the 235 `dead-pub` items checked against KiCad, `release_tests.rs` under 150 lines) had no commit. C2 (split 7 shell files by pure moves) has 9 commits on branch `t3/c2`, not reviewed; its uncommitted edits and C1's are on branches `wip/c1` and the worktrees are removed. Package: `~/kelvin-build/gardening/tasks/lane-c.md`.
 5. **Flaky tests on Windows** (a file handle released late): `vcs::tests_savers::a_leftover_old_folder_that_cannot_be_removed_leaves_the_history_whole_and_the_next_call_removes_it` (line 337), `vcs::tests_dialogs::the_restore_dialog_lists_snapshots`, and three app temp-folder tests noted by slop-a (agentbar settle, autosave restore, attach hello).
 6. **Worktrees removed on 2026-12-09** (the user: "merge/delete all the excessive worktrees"): every MacBook worktree of the repository (70, 8.6 GB) and every PC checkout except `D:/kelvin/build/v02-interactive`, which `run-interactive-tests.cmd` uses. Nothing was merged: each was already in `v02`, superseded (`t3/pf-open-frame-speed`, landed through `t3/pf-open-utf8`), marked never-merge (`t3/p014-atlas`) or discarded (C1, C2). Uncommitted edits were saved first as branches `wip/c-router3`, `wip/parity`, `wip/p014b`, `wip/c1`. All branches stay.
-7. **Older open items** from the release plan: `docs/plans/2026-12-09-release/EXECUTION.md` (175 packages, not started).
+7. **Older open items** from the release plan: [`docs/plans/2026-12-09-release/EXECUTION.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/EXECUTION.md) (175 packages, not started).
 8. **The nightly benchmark is not scheduled.** `cargo xtask bench-agent nightly --kelvin <BIN>` (default budget 20 USD, `--budget 0` runs nothing) exists and writes `docs/ax/runs/<date>.json`; whoever schedules it needs the owner's yes for the spend, per `EXECUTION.md` section 5. `cargo xtask bench-agent scoreboard` regenerates `docs/ax/scoreboard.md` from those files.
 
 ## 4. Final verification and push

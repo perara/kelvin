@@ -1,6 +1,6 @@
 # Lane `board`: board editing, router, zones, sync, footprint editor
 
-Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-board`. Lane index: `docs/progress/lane-board.md`.
+Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-board`. Lane index: [`docs/progress/lane-board.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-board.md).
 
 Design bar: `docs/design-bar.md` applies to the footprint editor UI (rule 13 of `lanes.md`).
 

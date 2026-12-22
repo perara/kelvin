@@ -1,6 +1,6 @@
 # import-easyeda
 
-Stream: import-easyeda. Since 2026-11-18 a scope of lane `interchange` (`docs/progress/lane-interchange.md`): branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Oracle and scratch data: `D:/kelvin/oracle/import-easyeda/`; the shared harness caches under `D:/kelvin/oracle/import-easyedajlcedastd/` and `import-easyedajlcedapro/`.
+Stream: import-easyeda. Since 2026-11-18 a scope of lane `interchange` ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)): branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Oracle and scratch data: `D:/kelvin/oracle/import-easyeda/`; the shared harness caches under `D:/kelvin/oracle/import-easyedajlcedastd/` and `import-easyedajlcedapro/`.
 
 Brief: `docs/briefs/wave5.md`, section `import-easyeda`. Slices: (1) EasyEDA Std board and schematic, (2) EasyEDA Pro.
 
@@ -100,7 +100,7 @@ Shared edits: `import/common/pcbnew_jobs_handler.rs` (`LibraryPlugin` returns th
 
 ## Lane base (2026-11-18)
 
-The scope is now part of lane interchange (`docs/progress/lane-interchange.md`). Of the last stream commit `bab1734` ("WIP", never built), the two visibility changes (`set_footprint_orientation`, `move_board`) are kept. The EasyEDA Pro draft `import/easyedapro/` (2,195 lines) stayed out of `import/mod.rs` until slice 2 built it (2026-11-18). The board plugin row loads through `pcb::load_board_for_job`, which writes the parser's load messages to the shared `WxLog`.
+The scope is now part of lane interchange ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)). Of the last stream commit `bab1734` ("WIP", never built), the two visibility changes (`set_footprint_orientation`, `move_board`) are kept. The EasyEDA Pro draft `import/easyedapro/` (2,195 lines) stayed out of `import/mod.rs` until slice 2 built it (2026-11-18). The board plugin row loads through `pcb::load_board_for_job`, which writes the parser's load messages to the shared `WxLog`.
 
 ## Decisions
 

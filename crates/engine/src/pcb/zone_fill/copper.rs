@@ -472,8 +472,8 @@ impl Filler<'_> {
                 })
                 .collect()
         });
-        for part in &parts {
-            holes.append_set(part);
+        for part in parts {
+            holes.append_owned(part);
         }
         let _scope = op_trace::scope("holes_simplify");
         super::memo::simplify(self.memo, holes);
@@ -781,7 +781,7 @@ impl Filler<'_> {
         stages.next("rings_extents_holes");
         fill.boolean_add(&thermal_rings);
 
-        clearance_holes.append_set(&thermal_pad_holes);
+        clearance_holes.append_owned(thermal_pad_holes);
         fill.boolean_intersection(max_extents);
         fill.boolean_subtract(&clearance_holes);
 
@@ -812,7 +812,7 @@ impl Filler<'_> {
         stages.next("final_fracture");
         fill.fracture(true);
         if let Some(key) = memo_key {
-            super::memo::put_job(self.memo, key, &super::memo::JobResult { fill: fill.clone(), pre_knockout_fill: caches.pre_knockout_fill.clone(), same_net_apron: caches.same_net_apron.clone() }, started.elapsed());
+            super::memo::put_job(self.memo, key, &fill, caches, started.elapsed());
         }
         fill
     }

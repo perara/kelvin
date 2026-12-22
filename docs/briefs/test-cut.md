@@ -4,7 +4,7 @@ Starts when lanes ax-eff, ax-place and weird have merged their final heads into 
 
 ## Why
 
-The user, 2026-12-08: "make sure if the test stays, it really proves its purpose. like i dont want it to feel complete slop". A reading of 299 random tests cut 30 % of the suite (60 % of `crates/app`, 15 % of `crates/engine`); the sample verdicts and the rubric are in `docs/progress/v02-orchestrator.md` (entry of 2026-12-08, test audit). The bar is the section "Verification" of `AGENTS.md` and rule 41 of `docs/briefs/lanes.md`.
+The user, 2026-12-08: "make sure if the test stays, it really proves its purpose. like i dont want it to feel complete slop". A reading of 299 random tests cut 30 % of the suite (60 % of `crates/app`, 15 % of `crates/engine`); the sample verdicts and the rubric are in [`docs/progress/v02-orchestrator.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-orchestrator.md) (entry of 2026-12-08, test audit). The bar is the section "Verification" of `AGENTS.md` and rule 41 of `docs/briefs/lanes.md`.
 
 ## Work
 

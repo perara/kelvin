@@ -2,7 +2,7 @@
 
 Lead: Sonnet 5.5, thread `thread:delegated-task:command%3Amcp%3Aecd49ecc-e32f-4985-8129-a149e4b0dc7a%3Adelegate-task%3A15c85449-3296-4689-9513-2741283cd42e`. Orchestrator: `7251b570-c231-4f37-b982-72f0ccc27bd5`.
 Branch: `int/O-L` (worktree symlink `~/Honey/kelvin-wt/int-O-L`). PC seat: `seat-app1` only.
-Brief: `docs/plans/2026-12-09-release/LEAD-BRIEF.md`.
+Brief: [`docs/plans/2026-12-09-release/LEAD-BRIEF.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/LEAD-BRIEF.md).
 
 ## Packages
 
@@ -59,13 +59,13 @@ Astra resumed at `774d411f0`. O2b has a separate worker. Use only `PC_SEAT=seat-
 
 ## Batch 3 evidence
 
-On 12 December, seat-app1 held snapshot `77de20655` while the build used the app and AX sources from `774d411f0`. Build passed in 3m58s. Twenty PNGs rendered from 19:30:01 through 19:32:23 UTC. All exited 0. No lock steal or exit 77. [O2a](../plans/2026-12-09-release/done/O2a.md) lists every picture judged, the design audit and remaining dependencies. Evidence and per-step logs are in `target/ol-proof/batch3`. No local builds.
+On 12 December, seat-app1 held snapshot `77de20655` while the build used the app and AX sources from `774d411f0`. Build passed in 3m58s. Twenty PNGs rendered from 19:30:01 through 19:32:23 UTC. All exited 0. No lock steal or exit 77. [O2a](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/O2a.md) lists every picture judged, the design audit and remaining dependencies. Evidence and per-step logs are in `target/ol-proof/batch3`. No local builds.
 
 Merged 3f05ae342, kept the wizard deleted and updated six message calls. File-size follows that tree with keymap +8, shell/mod +4 and scene_table +2. Recheck the old format, long scrolling body, report, focused first-run tests and state size before handoff. O2b is next. L3 draft and O3b work are preserved in `target/ol-proof/{l3,o3b}.patch`. O3b reproduced KNOWN-32 on the original source. The two archived originals compare byte for byte. All three L3 tests failed their mutations and passed when restored. The direct xtask commands exited 101, claims rejected the old numbers. No paid or window runs.
 
 ## O2b and L3 integration
 
-The seat wrapper ended at 19:42:16 UTC with exit 0. The checkout did not change from 19:25:45 to 19:43:23. Batch 3 integration is `dff615610`. O2b `66b4f0188` merged in `64aab5da0` with the new `first-run-intro` scene and contract. Keep the old wizard and intro scene deleted. T-C acquired seat-app1 at 19:43. The next O-L turn needs focused O2a renders, O2b’s proof list including ECC83 and packaged demos, and L3 dry checks. See [L3](../plans/2026-12-09-release/done/L3.md). No release script edits here.
+The seat wrapper ended at 19:42:16 UTC with exit 0. The checkout did not change from 19:25:45 to 19:43:23. Batch 3 integration is `dff615610`. O2b `66b4f0188` merged in `64aab5da0` with the new `first-run-intro` scene and contract. Keep the old wizard and intro scene deleted. T-C acquired seat-app1 at 19:43. The next O-L turn needs focused O2a renders, O2b’s proof list including ECC83 and packaged demos, and L3 dry checks. See [L3](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/L3.md). No release script edits here.
 
 ## Recovery after the second disconnect
 

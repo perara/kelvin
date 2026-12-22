@@ -1,6 +1,6 @@
 # Stream import-altium
 
-Brief: `docs/briefs/wave5.md`, section `import-altium`. Since 2026-11-18 a scope of lane `interchange` (`docs/progress/lane-interchange.md`): branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Oracle and scratch data: `D:/kelvin/oracle/import-altium/`. The gate writes `kicad/` (cached `kicad-cli` output), `kelvin/`, `diff/` and `work*/` there; delete a board's directory under `kicad/` to refresh it. `gate-<n>.log` holds each gate run.
+Brief: `docs/briefs/wave5.md`, section `import-altium`. Since 2026-11-18 a scope of lane `interchange` ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)): branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Oracle and scratch data: `D:/kelvin/oracle/import-altium/`. The gate writes `kicad/` (cached `kicad-cli` output), `kelvin/`, `diff/` and `work*/` there; delete a board's directory under `kicad/` to refresh it. `gate-<n>.log` holds each gate run.
 
 ## Slices
 
@@ -73,7 +73,7 @@ Also `crates/engine/src/import/common/embedded_files.rs` (the parts of `common/e
 
 ## Lane base (2026-11-18)
 
-The scope is now part of lane interchange (`docs/progress/lane-interchange.md`). The last stream commit `b4eba65` ("WIP", never built) is kept whole: the `ÿ` replacement in names is U+00A0, as in KiCad's source (bytes C2 A0); `set_poly_shape` moves to `pcb.rs` for the regions; a tests module. It builds on the lane base. The plugin row of the job handler now loads through `designer::load_board_for_job`, which writes the `REPORTER` messages to the shared `WxLog` (`WXLOG_REPORTER::Report`). Open from the merge: the dead-code warnings `DEFAULT_BOARD_THICKNESS_MM` and `convert_component_body6_to_footprint_item` (see Open).
+The scope is now part of lane interchange ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)). The last stream commit `b4eba65` ("WIP", never built) is kept whole: the `ÿ` replacement in names is U+00A0, as in KiCad's source (bytes C2 A0); `set_poly_shape` moves to `pcb.rs` for the regions; a tests module. It builds on the lane base. The plugin row of the job handler now loads through `designer::load_board_for_job`, which writes the `REPORTER` messages to the shared `WxLog` (`WXLOG_REPORTER::Report`). Open from the merge: the dead-code warnings `DEFAULT_BOARD_THICKNESS_MM` and `convert_component_body6_to_footprint_item` (see Open).
 
 ## Decisions
 

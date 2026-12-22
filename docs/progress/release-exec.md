@@ -553,7 +553,7 @@ Mac free space fell to 11,897 MiB. The orchestrator cleared the idle Kelvin buil
 
 ## 2026-12-12 · R-2 batch 5 held
 
-R1-S1c and R1-S3a remain on `int/R-2` at `09c1a90ac`. [Router gate rule 2](../plans/2026-12-09-release/R1-gate.md#what-blocks-a-merge) blocks a merge when KiCad finds a new violation against the stripped board. Each VME row added one length error. Thor timed out with one new dangling-via warning. Mixer still adds the same two thermal errors as the prior run. All eight rows had zero overclaims. The original JSON and checksums are in `~/kelvin-build/release-exec/rows-39f0a8939/`.
+R1-S1c and R1-S3a remain on `int/R-2` at `09c1a90ac`. [Router gate rule 2](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/R1-gate.md#what-blocks-a-merge) blocks a merge when KiCad finds a new violation against the stripped board. Each VME row added one length error. Thor timed out with one new dangling-via warning. Mixer still adds the same two thermal errors as the prior run. All eight rows had zero overclaims. The original JSON and checksums are in `~/kelvin-build/release-exec/rows-39f0a8939/`.
 
 R-2 is correcting the violations and checking keepouts, minimum sizes and cache invalidation. Byte0 reached 2 of 9 connections against a target of 6. Jetson has no result yet. The StickHub cache hit rate rose from 19% to 52%. Stamping fell from 244 s to 201 s against a 3 s target on a busy PC. Only a quiet run can decide the speed gate. The next accepted batch still triggers the workspace suite.
 
@@ -661,7 +661,7 @@ The owner's words: "can you just pause all the subagents? like literally just st
 
 - A child task on a linked machine cannot get its own worktree ("isolation worktree is not supported there"), so every lead runs on the MacBook. The mini stays ready (repo, project) for groups started with `t3_thread_launch` if the MacBook runs short.
 
-- `~/kelvin-build/audit/ui/` (snapshots, `snap-scene.sh`), `bench-runs/`, `ax-runs/`, `build/` and `~/kelvin-build/target-install/` were gone on 2026-12-09 22:48. `build/` restored from `plan-backup-20261209-1855.tgz`. The 163 benchmark transcripts are not on any machine; A9b decides from `docs/audit/2026-12-09/ax-transcripts.md` or waits for the campaign.
+- `~/kelvin-build/audit/ui/` (snapshots, `snap-scene.sh`), `bench-runs/`, `ax-runs/`, `build/` and `~/kelvin-build/target-install/` were gone on 2026-12-09 22:48. `build/` restored from `plan-backup-20261209-1855.tgz`. The 163 benchmark transcripts are not on any machine; A9b decides from [`docs/audit/2026-12-09/ax-transcripts.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/audit/2026-12-09/ax-transcripts.md) or waits for the campaign.
 
 ## Original groups before the Astra handoff
 
@@ -811,7 +811,7 @@ Since 2026-12-10 07:5x the orchestrator also runs `cargo test --workspace --no-f
 
 ## Additional work
 
-[U1f](../plans/2026-12-09-release/done/U1f.md) landed in U-1 batch 7. It covers modeless dialogs, chooser height and scene timing. Earlier counts included it even though the [release plan](../plans/2026-12-09-release/README.md) lists 165 other packages.
+[U1f](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/U1f.md) landed in U-1 batch 7. It covers modeless dialogs, chooser height and scene timing. Earlier counts included it even though the [release plan](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/README.md) lists 165 other packages.
 
 ## Packages (165)
 

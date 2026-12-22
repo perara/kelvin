@@ -163,7 +163,8 @@ pub fn run(argv: &[String]) -> i32 {
         if parsed.json {
             parsed.args.insert("format".into(), json!("json"));
         }
-        return match call(None, &mut Views::default(), &crate::codemode::docs(), "search", Value::Object(parsed.args), Syntax::Shell) {
+        let docs = std::cell::OnceCell::new();
+        return match call(None, &mut Views::default(), search_docs(parsed.args.get("query"), &docs), "search", Value::Object(parsed.args), Syntax::Shell) {
             Ok(reply) => { say!("{}", reply.text); 0 }
             Err(text) => { complain!("{text}"); 1 }
         };
@@ -852,10 +853,18 @@ pub fn workflows() -> String {
     text
 }
 
+fn guide_topic(query: &str) -> Option<&str> {
+    query.strip_prefix("guide:").map(|tail| tail.split_whitespace().next().unwrap_or(""))
+        .or_else(|| query.strip_prefix("kelvin-")?.strip_suffix(".md"))
+}
+
+pub fn search_docs<'a>(query: Option<&Value>, docs: &'a std::cell::OnceCell<Vec<kelvin_engine::ax::Doc>>) -> &'a [kelvin_engine::ax::Doc] {
+    if query.and_then(Value::as_str).is_some_and(|q| guide_topic(&q.trim().to_ascii_lowercase()).is_some()) { &[] } else { docs.get_or_init(crate::codemode::docs) }
+}
+
 pub(super) fn guide(query: &str, out: Out) -> Option<Result<Reply, AxError>> {
     let query = query.trim().to_ascii_lowercase();
-    let topic = query.strip_prefix("guide:").map(|tail| tail.split_whitespace().next().unwrap_or(""))
-        .or_else(|| query.strip_prefix("kelvin-")?.strip_suffix(".md"))?;
+    let topic = guide_topic(&query)?;
     let topic = match topic {
         "setup" => "settings",
         "library" => "parts",

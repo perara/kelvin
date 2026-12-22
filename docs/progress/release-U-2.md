@@ -1,7 +1,7 @@
 # Group U-2: Screens, shared parts, copy, themes
 
 Lead: Astra 6.3 Low on the MacBook Pro, branch `int/U-2`, symlink `~/Honey/kelvin-wt/int-U-2`. Seat `seat-app2` only. Orchestrator thread `7251b570-c231-4f37-b982-72f0ccc27bd5`.
-Resume from: this file, `docs/plans/2026-12-09-release/LEAD-BRIEF.md`, `EXECUTION.md`, the packages, `done/U1a.md`.
+Resume from: this file, [`docs/plans/2026-12-09-release/LEAD-BRIEF.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/LEAD-BRIEF.md), `EXECUTION.md`, the packages, `done/U1a.md`.
 
 ## Packages
 

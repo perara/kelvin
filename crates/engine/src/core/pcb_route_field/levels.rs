@@ -1,17 +1,20 @@
 use std::collections::BTreeMap;
 
+use super::open::{pack_spot, unpack_spot};
+
 pub(super) type Spot = (u8, i32, i32);
 
 #[derive(Default)]
 pub(super) struct Levels {
     level: (u32, u32),
-    now: Vec<Spot>,
-    next: Vec<Spot>,
-    later: BTreeMap<(u32, u32), Vec<Spot>>,
+    now: Vec<u64>,
+    next: Vec<u64>,
+    later: BTreeMap<(u32, u32), Vec<u64>>,
 }
 
 impl Levels {
     pub(super) fn push(&mut self, worst: u32, steps: u32, spot: Spot) {
+        let spot = pack_spot(spot);
         if (worst, steps) == (self.level.0, self.level.1 + 1) {
             self.next.push(spot);
         } else {
@@ -39,9 +42,9 @@ impl Levels {
                 self.level = level;
                 self.now = spots;
             }
-            self.now.sort_unstable_by(|a, b| b.cmp(a));
+            self.now.sort_unstable_by_key(|&spot| std::cmp::Reverse(spot));
         }
-        let spot = self.now.pop()?;
+        let spot = unpack_spot(self.now.pop()?);
         Some((self.level.0, self.level.1, spot))
     }
 }

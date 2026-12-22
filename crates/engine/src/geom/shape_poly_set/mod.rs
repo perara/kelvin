@@ -200,6 +200,10 @@ impl ShapePolySet {
         self.polys.extend(set.polys.iter().cloned());
     }
 
+    pub(crate) fn append_owned(&mut self, set: ShapePolySet) {
+        self.polys.extend(set.polys);
+    }
+
     pub fn insert_vertex(&mut self, global_index: i32, new_vertex: V2) -> Result<(), VertexOutOfRange> {
         let global_index = global_index.max(0);
         if global_index >= self.total_vertices() {

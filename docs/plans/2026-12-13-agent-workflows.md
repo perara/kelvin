@@ -46,7 +46,7 @@ The [transcript review](../progress/agent-efficiency-2026-12-13.md) gives each p
 | Generated tokens | 246,627 | 271,316 | Kelvin saved 9% here |
 | Cached tokens read | 22.13 million | 5.51 million | History got longer and was read many more times |
 
-**Why we missed it.** [A5](2026-12-09-release/done/A5.md) measured startup. [A9b](2026-12-09-release/done/A9b.md) deferred new placement operations until there were traces. [The additional work](../progress/build-1212.md) fixed real issues in selection, counts, latency and fabrication. None of those checks showed how often a model had to stop and ask another question. I treated component results as stronger evidence of end-to-end performance than they were.
+**Why we missed it.** [A5](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/A5.md) measured startup. [A9b](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/A9b.md) deferred new placement operations until there were traces. [The additional work](../progress/build-1212.md) fixed real issues in selection, counts, latency and fabrication. None of those checks showed how often a model had to stop and ask another question. I treated component results as stronger evidence of end-to-end performance than they were.
 
 ### Three findings that change the priorities
 

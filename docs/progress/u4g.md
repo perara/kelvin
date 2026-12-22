@@ -26,4 +26,4 @@ The headless fixture drops its temporary plots in `gerbview/own_files.rs` after 
 
 The viewer uses the dimensions in `crates/engine/src/drawing_sheet/page_info.rs:58–66`. ANSI A is 8.5×11 in and ANSI B is 11×17 in. The brief's example assigns B's dimensions to A.
 
-U2c supplies scrolling and print controls. U2g supplies mode names. U3c supplies the file failure explanation. No incoming changes were merged. See the [package record](../plans/2026-12-09-release/done/U4g.md) for the shared palette hunk and batch checks.
+U2c supplies scrolling and print controls. U2g supplies mode names. U3c supplies the file failure explanation. No incoming changes were merged. See the [package record](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/done/U4g.md) for the shared palette hunk and batch checks.

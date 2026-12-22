@@ -208,7 +208,7 @@ State after round 1 of lane `output` (numbers in the last section):
   shape), targets in ODB++ (KiCad skips them too), hatched fills, the legacy drill-name
   matching.
 - IPC-2581 and ODB++ knockout texts call `text_polygons::text_to_poly_set`, which draws the file render cache and fills
-  glyph holes (`docs/progress/lane-output.md`, "Outside the lane"). No gate board has a knockout text in an outline
+  glyph holes ([`docs/progress/lane-output.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-output.md), "Outside the lane"). No gate board has a knockout text in an outline
   font, so the gates do not show it.
 - `pcb-roundtrip` panics on `qa/data/pcbnew/reverse_via.kicad_pcb` (file version 20220914): "attempt to subtract
   with overflow" at `pcb/shape.rs:239` in `EdaShape::calc_arc_angles`, called from `parse_pcb_shape` →

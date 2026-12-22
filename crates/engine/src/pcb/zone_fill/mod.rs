@@ -117,7 +117,16 @@ pub fn fill_board_zones_subset(board: &mut Board, path: &Path, zones: &[u32]) ->
 }
 
 pub fn fill_board_zones_subset_with_progress(board: &mut Board, path: &Path, project: Option<&ProjectFile>, zones: &[u32], progress: &ProgressReporter, rules_text: Option<&str>, rules_name: &str) -> FillReport {
-    with_rules_texts(board, path, project, rules_text, rules_name, |board, rules| fill(board, &FillRules { progress: Some(progress), ..*rules }, zones))
+    fill_subset(board, path, project, zones, progress, rules_text, rules_name, None)
+}
+
+pub(crate) fn fill_subset(board: &mut Board, path: &Path, project: Option<&ProjectFile>, zones: &[u32], progress: &ProgressReporter, rules_text: Option<&str>, rules_name: &str, memo: Option<&Arc<Memo>>) -> FillReport {
+    with_rules_texts(board, path, project, rules_text, rules_name, |board, rules| {
+        if let Some(local) = memo {
+            board.zone_triangulations.fill_memo = Arc::downgrade(local);
+        }
+        fill(board, &FillRules { progress: Some(progress), memo: memo.map(Arc::as_ref).or(rules.memo), ..*rules }, zones)
+    })
 }
 
 pub fn fill_zones_with_project(board: &mut Board, path: &Path, project: &ProjectFile) -> FillReport {
@@ -340,8 +349,8 @@ impl<'a> Filler<'a> {
     }
 
     fn fill_single_zone(&self, zone: usize, layer: PcbLayerId, caches: &mut FillCaches) -> Option<ShapePolySet> {
-        let board_outline = self.state.board_outline_valid.then(|| self.state.board_outline.clone());
-        let (max_extents, smoothed) = self.build_smoothed_poly(zone, layer, board_outline.as_ref(), true)?;
+        let board_outline = self.state.board_outline_valid.then_some(&self.state.board_outline);
+        let (max_extents, smoothed) = self.build_smoothed_poly(zone, layer, board_outline, true)?;
         let smoothed = smoothed.unwrap_or_default();
         if self.zones[zone].zone.is_on_copper_layer() {
             Some(self.fill_copper_zone(zone, layer, &smoothed, &max_extents, caches))
@@ -696,6 +705,8 @@ fn fill_traced(board: &mut Board, rules: &FillRules, zones: &[u32], connectivity
         progress.keep_refreshing();
     }
 
+    drop(connectivity);
+    drop(parts);
     stages.next("outside_board");
     flashing::remove_islands_outside_board(board, zones, &mut state, rules.memo);
     stages.next("publish_final");
@@ -707,6 +718,7 @@ fn fill_traced(board: &mut Board, rules: &FillRules, zones: &[u32], connectivity
             board.zones[z] = zone;
         }
     }
+    drop(state);
     stages.next("reevaluate_flashing");
     flashing::reevaluate_flashing(board, board_cu, rules.memo);
     refill_converged
@@ -906,7 +918,7 @@ impl Refill<'_> {
         let board: &Board = self.board;
         let state: &FillState = self.state;
         let zones = zone_infos(board);
-        let mut snapshot: HashMap<FillKey, ShapePolySet> = HashMap::new();
+        let mut snapshot = HashMap::new();
         for (i, info) in zones.iter().enumerate() {
             if info.zone.is_rule_area {
                 continue;
@@ -914,7 +926,7 @@ impl Refill<'_> {
             for layer in info.zone.layers.and(board_cu).and(snapshot_layers).seq() {
                 if let Some(fill) = live_fill(&zones, state, None, i, layer) {
                     if fill.outline_count() > 0 {
-                        snapshot.insert((i, layer), fill.clone_drop_triangulation());
+                        snapshot.insert((i, layer), fill);
                     }
                 }
             }
@@ -937,6 +949,7 @@ impl Refill<'_> {
             })
             .collect();
         let rule_memo = std::mem::take(&mut worker.expr.caches.memo);
+        drop(snapshot);
         drop(worker);
         drop(zones);
         self.state.rule_memo = rule_memo;

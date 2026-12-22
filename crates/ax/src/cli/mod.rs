@@ -400,8 +400,12 @@ fn run_job(job: &Job, out: &mut Outcome) -> i32 {
 }
 
 pub fn execute_to_job(argv: &[String]) -> (Outcome, Option<Job>) {
-    let root = tree();
     let mut out = Outcome::default();
+    if matches!(argv, [_, command] if matches!(command.as_str(), "version" | "-v" | "--version")) {
+        print_version("plain", &mut out);
+        return (out, None);
+    }
+    let root = tree();
     let processed = preprocess_args(argv);
     let result = match argparse::parse(&root, &processed) {
         Ok(result) => result,

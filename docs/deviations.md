@@ -558,7 +558,7 @@ The owner lanes complete this table (source lines, the name of each proof) in th
 - Why: the recursion aborted Kelvin's DRC and plots on such a board too (exit 134, "has overflowed its stack", macOS).
 - Test: `text_eval::tests::a_text_expression_chain_that_overflows_kicads_stack_evaluates`, `libeval::tests::a_condition_chain_that_overflows_kicads_stack_evaluates`.
 - Outputs: none differ on input that KiCad finishes; on the input above KiCad writes nothing.
-- Decided: proposed by lane drccrash on 2026-12-04 for the orchestrator (rule 37); listed in `docs/progress/v02-drccrash.md`.
+- Decided: proposed by lane drccrash on 2026-12-04 for the orchestrator (rule 37); listed in [`docs/progress/v02-drccrash.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/v02-drccrash.md).
 
 ## Lane bugs (v0.2): unbounded nesting in user files
 
@@ -1547,7 +1547,7 @@ KiCad 10.0.8 rebuilds net classes, stackup and board finish from the dialog cont
 
 ### The IPC API refuses a created or replaced board item that leaves the board range of about 1 m
 
-- Lane: 021-apicompare (the guard came with S4a, `docs/plans/2026-12-09-release/S4a-argument-layer-and-coordinate-range.md` step 6; its entry was missing)
+- Lane: 021-apicompare (the guard came with S4a, [`docs/plans/2026-12-09-release/S4a-argument-layer-and-coordinate-range.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/S4a-argument-layer-and-coordinate-range.md) step 6; its entry was missing)
 - Reason class: loses or corrupts work
 - KiCad source: `pcbnew/api/api_handler_pcb.cpp` `handleCreateUpdateItemsInternal`, `common/api/api_utils.cpp` `UnpackVector2` (`VECTOR2I( x_nm, y_nm )`: an `int64` narrowed to `int` with no check), `PCB_TRACK::GetBoundingBox` (the box wraps at `int`).
 - KiCad does: stores the item as it unpacks. KiCad's own geometry works inside `INT_MAX / 2` (about 1.07 m): past it, sums of two coordinates and boxes wrap, so a track or shape lands at another place than the client asked for.

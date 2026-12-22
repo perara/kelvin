@@ -28,7 +28,7 @@ pub(super) struct Crossing {
 #[derive(Default)]
 pub(super) struct Limit {
     pub(super) banned: Vec<PcbLayerId>,
-    pub(super) avoid_pour: Option<i32>,
+    pub(super) avoid_pour: Option<(PcbLayerId, i32)>,
     pub(super) crossing: Option<Crossing>,
     pub(super) no_vias: bool,
     pub(super) no_pair: bool,
@@ -195,8 +195,8 @@ pub(super) fn limit(limits: &mut BTreeMap<usize, Limit>, entry: &Entry, breach: 
             continue;
         }
         match (breach.remedy, broke) {
-            (Remedy::AroundPour(net), _) if limit.avoid_pour.is_none() => {
-                limit.avoid_pour = Some(net);
+            (Remedy::AroundPour(side, net), _) if limit.avoid_pour.is_none() => {
+                limit.avoid_pour = Some((side, net));
                 changed = true;
             }
             (Remedy::Elsewhere | Remedy::ChangeSide, Some(BoardTrack::Track(track))) if !limit.banned.contains(&track.layer) => {

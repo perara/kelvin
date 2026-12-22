@@ -1,6 +1,6 @@
 # ipc-api progress
 
-Scope `ipc-api` of lane interchange (`docs/progress/lane-interchange.md`), branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Private kicad-cli copies are under `D:/kelvin/oracle/ipc-api`.
+Scope `ipc-api` of lane interchange ([`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md)), branch `t3/interchange-lane-port`, build directory `C:/kelvin-build/target-interchange`. Private kicad-cli copies are under `D:/kelvin/oracle/ipc-api`.
 
 ## State
 

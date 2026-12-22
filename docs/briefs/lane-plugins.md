@@ -1,13 +1,13 @@
 # Lane `plugins`: the IPC API, the `kipy` gate, and the Python package `pcbnew`
 
-Read `lanes.md` first; its rules apply, rule 24 (search before each row) and rule 32 (a lane does not stand still) among them. Build directory: `C:/kelvin-build/target-plugins`. Scratch folder: `C:/kelvin-build/tmp-plugins`. Lane index: `docs/progress/lane-plugins.md`. Tag of a tested head: `ok/plugins`.
+Read `lanes.md` first; its rules apply, rule 24 (search before each row) and rule 32 (a lane does not stand still) among them. Build directory: `C:/kelvin-build/target-plugins`. Scratch folder: `C:/kelvin-build/tmp-plugins`. Lane index: [`docs/progress/lane-plugins.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-plugins.md). Tag of a tested head: `ok/plugins`.
 
 The user raised the cap of child agents from seven to eight on 2026-11-21 for this lane. The relay's rulings of 2026-11-21 22:50 and 22:58 give its scope. The user's standing order of the same day: "use the decision that's the best for the user always. best for user best for the product."
 
 ## Step 0, before any other command
 
 1. The hook. Make the folder `.claude` in your worktree and copy `C:/kelvin-build/lane-settings.local.json` to `.claude/settings.local.json`. Then test it: run `C:/kelvin-build/tmp-plugins/no-such-folder/kicad-cli.exe --version`. Result A: the call is refused with `Refused by the Kelvin hook`. Result B: the call fails with "no such file". Write the result under `## For the orchestrator`. With result B, type no path of a KiCad program in a shell until the orchestrator answers.
-2. Read the hand-over of lane interchange: `docs/progress/lane-interchange.md`, heading `## For the orchestrator`, and `docs/progress/ipc-api.md`.
+2. Read the hand-over of lane interchange: [`docs/progress/lane-interchange.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-interchange.md), heading `## For the orchestrator`, and `docs/progress/ipc-api.md`.
 3. The scope `ipc-api` moves to you from lane interchange with its rows in `docs/parity` (stream `ipc-api`), the crate `crates/api`, the gates `xtask/src/kipy.rs` with `kipy_calls.py`, `kipy_plugin.py` and `xtask/fixtures/kipy/`, and `xtask/src/api.rs` with the folder `xtask/src/api`. Lane interchange keeps the importers and version control and touches these files no more.
 
 ## Build directory on drive D (since 2026-11-22 00:20)
@@ -53,7 +53,7 @@ Most KiCad plugins that people use today are written against the old `pcbnew` Py
 
 ## Reports
 
-`docs/progress/lane-plugins.md`, headings `## Reports` (newest first) and `## For the orchestrator`, as rule 17 says. The first report states: the result of the hook test, the model that your session runs on, the head that you started from, and the size of the build directory after the first build.
+[`docs/progress/lane-plugins.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-plugins.md), headings `## Reports` (newest first) and `## For the orchestrator`, as rule 17 says. The first report states: the result of the hook test, the model that your session runs on, the head that you started from, and the size of the build directory after the first build.
 
 ## Scope move of 2026-11-22 20:21
 

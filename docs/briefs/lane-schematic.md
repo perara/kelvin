@@ -1,6 +1,6 @@
 # Lane `schematic`: libraries, schematic editing, text variables, variants, symbol editor, simulation
 
-Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-schematic`. Lane index: `docs/progress/lane-schematic.md`.
+Read `lanes.md` first; its rules apply. Build directory: `C:/kelvin-build/target-schematic`. Lane index: [`docs/progress/lane-schematic.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/progress/lane-schematic.md).
 
 Design bar: `docs/design-bar.md` applies to the symbol editor UI, footprint-assignment and design-blocks panels (rule 13 of `lanes.md`).
 

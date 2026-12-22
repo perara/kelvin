@@ -2,7 +2,7 @@
 
 Lead: thread `thread:delegated-task:command%3Amcp%3Aecd49ecc-e32f-4985-8129-a149e4b0dc7a%3Adelegate-task%3A7e8be061-a575-4f16-ac1d-224b0770659c` (Sonnet 5.5), MacBook.
 Integration branch `int/A-2` (worktree link `~/Honey/kelvin-wt/int-A-2`), cut from `v02` at `737c7623b`. Seat: `seat-mac` (`seat-eng` if busy).
-Resume from this file, then `docs/plans/2026-12-09-release/LEAD-BRIEF.md` and `EXECUTION.md`.
+Resume from this file, then [`docs/plans/2026-12-09-release/LEAD-BRIEF.md`](https://github.com/perara/kelvin/blob/7942f652f09f1232400b645dd0fa14afd16fa14e/docs/plans/2026-12-09-release/LEAD-BRIEF.md) and `EXECUTION.md`.
 
 ## Packages
 
