@@ -577,19 +577,16 @@ pub(super) fn lay(plan: &Plan, base_board: &Board, inputs: &RouterInputs, tool: 
     let mut check = |log: &[Entry]| if !plan.second_pass { checkpoints.consider(plan, base_board, inputs, log, job) };
 
     let world_board = if tool.is_some() { base_board.clone() } else { plan.world_board(base_board) };
-    let tool = match (tool, &before) {
-        (_, Some(laid)) => {
-            let board = super::pcb_route_verify::board_with(&world_board, &laid.log);
-            let mut tool = inputs.build(&board).map_err(|error| CommandError::Refused(error.to_string()))?;
-            tool.use_command_settings();
-            tool
-        }
-        (Some(tool), None) => tool,
-        (None, None) => {
-            let mut tool = inputs.build(&world_board)?;
-            tool.use_command_settings();
-            tool
-        }
+    let tool = if let (Some(tool), None) = (tool, &before) {
+        tool
+    } else {
+        let mut tool = match &before {
+            Some(laid) => inputs.build(&super::pcb_route_verify::board_with(&world_board, &laid.log))
+                .map_err(|error| CommandError::Refused(error.to_string()))?,
+            None => inputs.build(&world_board)?,
+        };
+        tool.use_command_settings();
+        tool
     };
     let mut main = Worlds::new(tool, inputs, world_board, job);
     main.rules = Some(rules);
@@ -785,6 +782,7 @@ pub(super) fn route(plan: &Plan, base_board: &Board, inputs: &RouterInputs, tool
         let done = laid.log.iter().map(|entry| entry.of.len()).sum::<usize>() + laid.failed.len();
         pass_started = job.elapsed();
         job.begin_phase(Phase::RoutingAgain, connections.len().saturating_sub(done));
+        super::pcb_route_verify::release_route_scratch();
         laid = lay(plan, base_board, inputs, None, &limits, Some(laid), &mut checkpoints, job, &rules)?;
         close_open_lengths(plan, base_board, inputs, &mut laid, &mut closed, job, None);
         laid.tool = None;

@@ -366,9 +366,22 @@ pub(super) struct VerifyTiming {
     pub(super) checkpoint_s: f64,
 }
 
+pub(super) fn release_route_scratch() {
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: glibc inspects its own arenas. Keep small fills off the process-wide trim path.
+    unsafe {
+        if libc::mallinfo2().fordblks >= 96 << 20 {
+            libc::malloc_trim(0);
+        }
+    }
+}
+
 impl VerifyTiming {
     fn refill(&mut self, file: &Path, board: Board, zones: &[u32], inputs: &RouterInputs, job:&Job) -> (BTreeMap<i32,usize>,Board) {
         let start = Instant::now();
+        if self.refills > 0 && !zones.is_empty() {
+            release_route_scratch();
+        }
         // Keep repeated plane checks local to this route, even in long-lived sessions.
         if !zones.is_empty() && self.memo.is_none() {
             self.memo = Some(Arc::new(Memo::new(16 << 20, crate::geom::memo::DEFAULT_MIN_VERTICES)));
