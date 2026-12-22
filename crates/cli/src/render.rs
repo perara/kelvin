@@ -1,4 +1,7 @@
+use std::sync::{Arc, Weak};
+
 use kelvin_engine::core::Engine;
+use kelvin_engine::pcb::board::Board;
 use kelvin_engine::geom::V2;
 use kelvin_engine::pcb::connectivity::ConnectivityData;
 use kelvin_engine::project::drawing_sheet::DrawingSheet;
@@ -37,17 +40,29 @@ pub fn schema() -> Value {
     })
 }
 
-pub fn render(engine: &Engine, args: &Value) -> Result<ToolOutput, String> {
+#[derive(Default)]
+pub struct Cache {
+    gpu: Option<kelvin_render::Headless>,
+    board: Option<BoardView>,
+}
+
+struct BoardView {
+    source: Weak<Board>,
+    inputs: Inputs,
+    extent: Option<(V2, V2)>,
+}
+
+pub fn render(cache: &mut Cache, engine: &Engine, args: &Value) -> Result<ToolOutput, String> {
     match args["view"].as_str() {
-        Some("board") => render_board(engine, args),
-        Some("schematic") => render_sheet(engine, args),
+        Some("board") => render_board(cache, engine, args),
+        Some("schematic") => render_sheet(cache, engine, args),
         Some(other) => Err(format!("argument `view`: expected \"schematic\" or \"board\", not \"{other}\"")),
-        None if engine.design().schematic.is_none() => render_board(engine, args),
-        None => render_sheet(engine, args),
+        None if engine.design().schematic.is_none() => render_board(cache, engine, args),
+        None => render_sheet(cache, engine, args),
     }
 }
 
-fn render_sheet(engine: &Engine, args: &Value) -> Result<ToolOutput, String> {
+fn render_sheet(cache: &mut Cache, engine: &Engine, args: &Value) -> Result<ToolOutput, String> {
     let schematic = engine.design().schematic.as_ref().ok_or("the project has no schematic")?;
     let index = match args["sheet"].as_str() {
         Some(page) => schematic.hierarchy.iter().position(|path| path.page_number == page).ok_or_else(|| format!("no sheet has page number {page}"))?,
@@ -61,31 +76,39 @@ fn render_sheet(engine: &Engine, args: &Value) -> Result<ToolOutput, String> {
     if let Some(nets) = sheet_nets(schematic, project.map(|p| &p.file), &settings).get(index) {
         nets.apply(&mut connectivity);
     }
-    let built = build_sheet_scene(&context, &SchRenderSettings::editor(&settings), &settings, &connectivity);
+    let mut built = build_sheet_scene(&context, &SchRenderSettings::editor(&settings), &settings, &connectivity);
     let (lo, hi) = region(args, SCH_IU_PER_MM)?.unwrap_or((V2::ZERO, built.page_size));
     let frame = Frame::new(lo, hi, args, SCH_IU_PER_MM)?;
-    let (mut numbers, png) = frame.picture(&built.scene);
+    let (mut numbers, png) = frame.picture(&mut cache.gpu, &mut built.scene)?;
     numbers["sheet"] = json!(schematic.hierarchy[index].page_number);
     Ok(output(numbers, &png))
 }
 
-fn render_board(engine: &Engine, args: &Value) -> Result<ToolOutput, String> {
+fn render_board(cache: &mut Cache, engine: &Engine, args: &Value) -> Result<ToolOutput, String> {
     let (_, board) = engine.design().board.as_ref().ok_or("the project has no board")?;
-    let mut connected = kelvin_engine::pcb::board::Board::clone(board);
-    let connectivity = ConnectivityData::build(&mut connected);
-    let inputs = Inputs::from_connectivity(&connected, &connectivity);
-    drop(connected);
+    let region = region(args, PCB_IU_PER_MM)?;
+    let source = Arc::downgrade(board);
+    if cache.board.as_ref().is_none_or(|old| !old.source.ptr_eq(&source)) {
+        let mut connected = Board::clone(board);
+        let connectivity = ConnectivityData::build(&mut connected);
+        let inputs = Inputs::from_connectivity(&connected, &connectivity);
+        cache.board = Some(BoardView { source, inputs, extent: None });
+    }
+    let cached = cache.board.as_mut().expect("set above");
     let view = ViewOptions { palette: Palette::KiCad, ..ViewOptions::default() };
-    let outline = board_outline_loops(board, board.design.max_error).into_iter().flatten().map(|p| (p, p)).reduce(|(a, b), (c, d)| {
-        (V2::new(a.x.min(c.x), a.y.min(c.y)), V2::new(b.x.max(d.x), b.y.max(d.y)))
-    });
-    let extent = match (region(args, PCB_IU_PER_MM)?, outline) {
-        (Some(r), _) | (None, Some(r)) => r,
-        (None, None) => BoardScene::build(board, &inputs, view.clone(), 1e-5).bounds().ok_or("the board draws nothing")?,
+    let extent = match region.or(cached.extent) {
+        Some(region) => region,
+        None => {
+            let bounds = board_outline_loops(board, board.design.max_error).into_iter().flatten().map(|p| (p, p)).reduce(|(a, b), (c, d)| {
+                (V2::new(a.x.min(c.x), a.y.min(c.y)), V2::new(b.x.max(d.x), b.y.max(d.y)))
+            }).or_else(|| BoardScene::build(board, &cached.inputs, view.clone(), 1e-5).bounds()).ok_or("the board draws nothing")?;
+            cached.extent = Some(bounds);
+            bounds
+        }
     };
     let frame = Frame::new(extent.0, extent.1, args, PCB_IU_PER_MM)?;
-    let built = BoardScene::build(board, &inputs, view, frame.pixels_per_iu);
-    let (numbers, png) = frame.picture(&built.scene);
+    let mut built = BoardScene::build(board, &cached.inputs, view, frame.pixels_per_iu);
+    let (numbers, png) = frame.picture(&mut cache.gpu, &mut built.scene)?;
     Ok(output(numbers, &png))
 }
 
@@ -120,17 +143,20 @@ impl Frame {
         Ok(Frame { lo, hi, iu_per_mm, pixels_per_iu, size: (width.max(1.0) as u32, height.max(1.0) as u32) })
     }
 
-    fn picture(&self, scene: &Scene) -> (Value, Vec<u8>) {
+    fn picture(&self, gpu: &mut Option<kelvin_render::Headless>, scene: &mut Scene) -> Result<(Value, Vec<u8>), String> {
         let (lo, hi) = (self.lo, self.hi);
         let camera = Camera { center: [(f64::from(lo.x) + f64::from(hi.x)) / 2.0, (f64::from(lo.y) + f64::from(hi.y)) / 2.0], pixels_per_nm: self.pixels_per_iu };
-        let png = kelvin_render::render_png(scene, &camera, self.size);
+        if gpu.is_none() {
+            *gpu = Some(kelvin_render::Headless::new()?);
+        }
+        let png = gpu.as_mut().expect("initialized above").snapshot(scene, &camera, self.size);
         let to_mm = |v: i32| f64::from(v) / self.iu_per_mm;
         let numbers = json!({
             "region": [to_mm(lo.x), to_mm(lo.y), to_mm(hi.x), to_mm(hi.y)],
             "width": self.size.0,
             "height": self.size.1,
         });
-        (numbers, png)
+        Ok((numbers, png))
     }
 }
 

@@ -102,11 +102,12 @@ fn simple_tile(cells: &mut [i32], corner: V2, pitch: i32, shape: &ShapeSimple, r
     Some(touched)
 }
 
-pub(in crate::core) fn stamp(cells: &mut [i32], corner: V2, pitch: i32, shape: &ShapeRef<'_>, reach: i32) -> usize {
+pub(in crate::core) fn stamp(cells: &mut [i32], corner: V2, pitch: i32, shape: &ShapeRef<'_>, reach: i32, centre_only: bool) -> usize {
     let limit = reach + CAP;
     let bbox = shape.bbox(limit);
-    let first = |low: i32, origin: i32| (low - origin).div_euclid(pitch).max(0);
-    let last = |high: i32, origin: i32| (high - origin).div_euclid(pitch).min(TILE - 1);
+    let (start, end) = if centre_only { (TILE / 2, TILE / 2) } else { (0, TILE - 1) };
+    let first = |low: i32, origin: i32| (low - origin).div_euclid(pitch).max(start);
+    let last = |high: i32, origin: i32| (high - origin).div_euclid(pitch).min(end);
     let (x0, x1) = (first(bbox.left(), corner.x), last(bbox.right(), corner.x));
     let (y0, y1) = (first(bbox.top(), corner.y), last(bbox.bottom(), corner.y));
     if let ShapeRef::Simple(simple) = shape

@@ -539,10 +539,12 @@ impl CnList {
     }
 
     pub fn add_zone_layer_anchors(&mut self, id: ItemId) {
-        let points: Vec<V2> = self.items[id].zone.as_ref().map(|z| z.outline().cpoints().to_vec()).unwrap_or_default();
-        for p in points {
-            self.add_anchor(id, p);
-        }
+        let item = &mut self.items[id];
+        let Some(zone) = &item.zone else { return };
+        let points = zone.outline().cpoints();
+        let first = self.anchors.len();
+        self.anchors.extend(points.iter().map(|&p| CnAnchor::new(p, id)));
+        item.anchors.extend(first..self.anchors.len());
     }
 
     pub fn add_shape(&mut self, board: &Board, parent: ItemRef) -> ItemId {

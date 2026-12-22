@@ -212,12 +212,16 @@ pub fn split_footprint_theme(theme: &ColorSettingsFile, filename: &str) -> Optio
     Some(footprints)
 }
 
-pub fn create_builtin_color_settings() -> Vec<ColorSettingsFile> {
+pub fn builtin_default() -> ColorSettingsFile {
     let mut default = new_color_settings(COLOR_BUILTIN_DEFAULT, false);
     default.values.set_name("KiCad Default");
     default.write_file = false;
     default.load();
+    default
+}
 
+pub fn create_builtin_color_settings() -> Vec<ColorSettingsFile> {
+    let default = builtin_default();
     let mut classic = new_color_settings(COLOR_BUILTIN_CLASSIC, false);
     classic.values.set_name("KiCad Classic");
     classic.write_file = false;

@@ -64,15 +64,12 @@ fn left_by(job: &Job, in_app: bool) -> String {
     }
 }
 
-fn kept_reply(reply: Result<ToolOutput, String>) -> Result<ToolOutput, String> {
-    let cut = |mut text: String| {
-        if text.len() > REPLY_BYTES {
-            text.truncate(text.floor_char_boundary(REPLY_BYTES));
-            text.push_str("\n(cut; ask again with a narrower call)");
-        }
-        text
-    };
-    reply.map(|out| ToolOutput { text: cut(out.text), png_base64: out.png_base64 }).map_err(cut)
+fn cut(text: &str) -> String {
+    if text.len() > REPLY_BYTES {
+        format!("{}\n(cut; ask again with a narrower call)", &text[..text.floor_char_boundary(REPLY_BYTES)])
+    } else {
+        text.to_owned()
+    }
 }
 
 pub(crate) fn noted(reply: Result<ToolOutput, String>, note: Option<String>) -> Result<ToolOutput, String> {
@@ -123,7 +120,15 @@ impl Jobs {
 
     pub(crate) fn file(&mut self, running: Running, reply: Result<ToolOutput, String>) -> Vec<(Value, Result<ToolOutput, String>)> {
         let (state, left) = (ended(&running.job, false), left_by(&running.job, running.in_app));
-        self.keep(Finished { id: running.id.clone(), state, left, reply: kept_reply(reply) });
+        let mut reply = reply;
+        let text = match &mut reply {
+            Ok(out) => &mut out.text,
+            Err(text) => text,
+        };
+        if text.len() > REPLY_BYTES {
+            *text = cut(text);
+        }
+        self.keep(Finished { id: running.id.clone(), state, left, reply });
         running.waiters.into_iter().map(|(request, _, note)| (request, noted(self.answer(&running.id), note))).collect()
     }
 
@@ -134,7 +139,8 @@ impl Jobs {
         }
         let id = self.next_id();
         let line = format!("job: {id}\n");
-        self.keep(Finished { id, state, left: left_by(job, self.in_app), reply: kept_reply(reply.clone()) });
+        let kept = reply.as_ref().map(|out| ToolOutput { text: cut(&out.text), png_base64: out.png_base64.clone() }).map_err(|text| cut(text));
+        self.keep(Finished { id, state, left: left_by(job, self.in_app), reply: kept });
         reply.map(|out| ToolOutput { text: format!("{line}{}", out.text), png_base64: out.png_base64 }).map_err(|text| format!("{line}{text}"))
     }
 
@@ -230,8 +236,7 @@ impl Running {
 
     pub(crate) fn overdue(&mut self) -> Vec<(Value, Result<ToolOutput, String>)> {
         let now = Instant::now();
-        let (overdue, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.waiters).into_iter().partition(|(_, deadline, _)| *deadline <= now);
-        self.waiters = waiting;
+        let overdue: Vec<_> = self.waiters.extract_if(.., |(_, deadline, _)| *deadline <= now).collect();
         overdue.into_iter().map(|(request, _, note)| (request, noted(Ok(self.status()), note))).collect()
     }
 }

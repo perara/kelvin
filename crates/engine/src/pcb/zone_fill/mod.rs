@@ -540,7 +540,7 @@ fn first_pass(board: &Board, rules: &FillRules, connectivity: &ConnectivityData,
     if cancelled(rules) {
         return None;
     }
-    state.rule_memo = std::mem::take(&mut worker.expr.memo);
+    state.rule_memo = std::mem::take(&mut worker.expr.caches.memo);
     let mut results = Vec::new();
     for ((key, slot), item_caches) in order.iter().zip(live.slots).zip(caches) {
         state.fills.insert(*key, slot.into_inner().unwrap_or_default());
@@ -921,7 +921,7 @@ impl Refill<'_> {
         }
         let iterative = self.rules.iterative_refill;
         let mut worker = Worker::new(board, self.rules, connectivity, self.parts);
-        worker.expr.memo = rule_memo;
+        worker.expr.caches.memo = rule_memo;
         let context = op_trace::context();
         let refilled: Vec<Option<Refilled>> = items
             .par_iter()
@@ -936,7 +936,7 @@ impl Refill<'_> {
                 refilled
             })
             .collect();
-        let rule_memo = std::mem::take(&mut worker.expr.memo);
+        let rule_memo = std::mem::take(&mut worker.expr.caches.memo);
         drop(worker);
         drop(zones);
         self.state.rule_memo = rule_memo;

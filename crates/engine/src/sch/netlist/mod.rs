@@ -258,8 +258,8 @@ impl<'a> Netlist<'a> {
         let path = &d.sheets[sheet].path.0;
         d.sheets[sheet].chain.iter().enumerate().any(|(level, &(screen, index))| {
             let item = d.sheet_item(screen, index);
-            let parent = crate::sch::common::KiidPath(path[..level + 1].to_vec());
-            match item.instances.iter().find(|i| i.path == parent).and_then(|i| i.variants.get(variant)) {
+            let parent = &path[..=level];
+            match item.instances.iter().find(|i| i.path.0.as_slice() == parent).and_then(|i| i.variants.get(variant)) {
                 Some(v) => of_variant(v),
                 None => of_sheet(item),
             }

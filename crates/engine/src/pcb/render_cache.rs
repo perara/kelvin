@@ -34,7 +34,7 @@ pub fn render_cache_polygons(text: &EdaText, shown: &str, draw_rotation: EdaAngl
         };
         let mut set = ShapePolySet::new();
         for polygon in &outline_glyph.polygons {
-            let outline = set.add_outline(&ShapeLineChain::from_points(&polygon.outline, true));
+            let outline = set.push_outline(ShapeLineChain::from_points(&polygon.outline, true));
             for hole in &polygon.holes {
                 set.add_hole(&ShapeLineChain::from_points(hole, true), outline);
             }

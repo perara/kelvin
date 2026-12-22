@@ -1,11 +1,11 @@
 // Port of KiCad 10.0.8 kicad/project_tree_pane.cpp (s_allowedExtensionsToList, GetFileExt, addItemToProjectTree,
 // ReCreateTreePrj, onExpand), kicad/project_tree.cpp (OnCompareItems) and kicad/tree_file_type.h.
 
-use std::cmp::Ordering;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use regex::Regex;
+use regex::RegexSet;
 use serde::Serialize;
 
 use super::platform::is_hidden;
@@ -125,25 +125,25 @@ const ALLOWED: &[&str] = &[
 ];
 
 struct Patterns {
-    allowed: Vec<Regex>,
-    kinds: Vec<(FileKind, Regex)>,
+    allowed: RegexSet,
+    kinds: RegexSet,
 }
 
 fn patterns() -> &'static Patterns {
     static P: OnceLock<Patterns> = OnceLock::new();
     P.get_or_init(|| Patterns {
-        allowed: ALLOWED.iter().map(|p| Regex::new(&format!("(?i){p}")).expect("a tree filter compiles")).collect(),
-        kinds: KIND_EXTENSIONS.iter().map(|(k, e)| (*k, Regex::new(&format!(r"(?i)^.*\.{e}$")).expect("a tree extension compiles"))).collect(),
+        allowed: RegexSet::new(ALLOWED.iter().map(|p| format!("(?i){p}"))).expect("tree filters compile"),
+        kinds: RegexSet::new(KIND_EXTENSIONS.iter().map(|(_, e)| format!(r"(?i)^.*\.{e}$"))).expect("tree extensions compile"),
     })
 }
 
 pub fn file_kind(path: &Path) -> Option<FileKind> {
     let name = path.to_string_lossy();
     let p = patterns();
-    if !p.allowed.iter().any(|re| re.is_match(&name)) {
+    if !p.allowed.is_match(&name) {
         return None;
     }
-    Some(p.kinds.iter().find(|(_, re)| re.is_match(&name)).map_or(FileKind::Unknown, |(k, _)| *k))
+    Some(p.kinds.matches(&name).iter().next().map_or(FileKind::Unknown, |i| KIND_EXTENSIONS[i].0))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -162,13 +162,8 @@ fn stem_of(path: &Path) -> String {
     path.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-fn projects_in(entries: &[PathBuf]) -> Vec<String> {
+fn projects_in(entries: &[PathBuf]) -> HashSet<String> {
     entries.iter().filter(|p| p.extension().is_some_and(|e| e == "pro" || e == "kicad_pro")).map(|p| stem_of(p)).collect()
-}
-
-fn compare(a: &TreeItem, b: &TreeItem) -> Ordering {
-    let dir = |i: &TreeItem| i.kind != FileKind::Directory;
-    dir(a).cmp(&dir(b)).then((!a.root_file).cmp(&!b.root_file)).then_with(|| a.path.to_string_lossy().to_lowercase().cmp(&b.path.to_string_lossy().to_lowercase()))
 }
 
 pub fn list_dir(dir: &Path, project_file: &Path, show_all_schematics: bool) -> Vec<TreeItem> {
@@ -177,6 +172,8 @@ pub fn list_dir(dir: &Path, project_file: &Path, show_all_schematics: bool) -> V
     entries.sort();
     let projects = projects_in(&entries);
     let project_name = stem_of(project_file);
+    let project_lower = project_name.to_lowercase();
+    let prefix = format!("{project_lower}-");
     let canonical_project = std::fs::canonicalize(project_file).ok();
     let mut items: Vec<TreeItem> = Vec::new();
     for path in entries {
@@ -200,20 +197,25 @@ pub fn list_dir(dir: &Path, project_file: &Path, show_all_schematics: bool) -> V
         if !show_all_schematics && (ext == "sch" || ext == "kicad_sch") && !projects.contains(&name) {
             continue;
         }
-        let same_name = |i: &TreeItem| stem_of(&i.path).eq_ignore_ascii_case(&name);
-        match kind {
-            FileKind::LegacyProject if items.iter().any(|i| same_name(i) && i.kind == FileKind::JsonProject) => continue,
-            FileKind::LegacySchematic if items.iter().any(|i| same_name(i) && i.kind == FileKind::SexprSchematic) => continue,
-            FileKind::JsonProject => items.retain(|i| !(same_name(i) && i.kind == FileKind::LegacyProject)),
-            FileKind::SexprSchematic => items.retain(|i| !(same_name(i) && i.kind == FileKind::LegacySchematic)),
-            _ => {}
-        }
         let lower = name.to_lowercase();
-        let project_lower = project_name.to_lowercase();
-        let root_file = lower == project_lower || lower.starts_with(&format!("{project_lower}-"));
+        let root_file = lower == project_lower || lower.starts_with(&prefix);
         items.push(TreeItem { name: name_of(&path), path, kind, root_file });
     }
-    items.sort_by(compare);
+    let mut projects = HashSet::new();
+    let mut schematics = HashSet::new();
+    for item in &items {
+        match item.kind {
+            FileKind::JsonProject => { projects.insert(stem_of(&item.path).to_ascii_lowercase()); }
+            FileKind::SexprSchematic => { schematics.insert(stem_of(&item.path).to_ascii_lowercase()); }
+            _ => {}
+        }
+    }
+    items.retain(|item| match item.kind {
+        FileKind::LegacyProject => !projects.contains(&stem_of(&item.path).to_ascii_lowercase()),
+        FileKind::LegacySchematic => !schematics.contains(&stem_of(&item.path).to_ascii_lowercase()),
+        _ => true,
+    });
+    items.sort_by_cached_key(|i| (i.kind != FileKind::Directory, !i.root_file, i.path.to_string_lossy().to_lowercase()));
     items
 }
 

@@ -136,7 +136,7 @@ pub fn close(s: &mut State) {
     s.sheet_sync = None;
 }
 
-fn begin(s: &mut State, sheet: Kiid, templates: Vec<(String, String)>, pins: bool) {
+fn begin(s: &mut State, sheet: Kiid, mut templates: Vec<(String, String)>, pins: bool) {
     use super::tools::{Active, SheetDrawKind, start_sheet_draw};
     let Some(sheets) = s.sheets.as_ref() else { return };
     let target = if pins { sheets.holder_of(sheet) } else { sheets.entry_of(sheet) };
@@ -149,19 +149,20 @@ fn begin(s: &mut State, sheet: Kiid, templates: Vec<(String, String)>, pins: boo
     if matches!(s.tools.active, Some(Active::SheetDraw(_)))
         && let Some(dialog) = s.sheet_sync.as_mut()
     {
+        templates.reverse();
         dialog.placing = Some(Placing { sheet, templates, pins });
     }
 }
 
 pub fn template(s: &State, pins: bool) -> Option<(Kiid, String, String)> {
     let placing = s.sheet_sync.as_ref()?.placing.as_ref().filter(|placing| placing.pins == pins)?;
-    let (name, shape) = placing.templates.first()?;
+    let (name, shape) = placing.templates.last()?;
     Some((placing.sheet, name.clone(), shape.clone()))
 }
 
 pub fn placed(s: &mut State) {
     let Some(placing) = s.sheet_sync.as_mut().and_then(|dialog| dialog.placing.as_mut()) else { return };
-    placing.templates.remove(0);
+    placing.templates.pop();
     if placing.templates.is_empty() {
         s.tools.active = None;
         end_placement(s);

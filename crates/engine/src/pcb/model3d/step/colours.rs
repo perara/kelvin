@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use super::{arguments, entity, number};
 use truck_stepio::r#in::ruststep::ast::{EntityInstance, Name, Parameter, Record};
 
 pub type Rgb = [f64; 3];
@@ -21,28 +22,6 @@ const STYLE_CHAIN: [&str; 6] = [
     "FILL_AREA_STYLE",
     "FILL_AREA_STYLE_COLOUR",
 ];
-
-fn arguments(record: &Record) -> &[Parameter] {
-    match &record.parameter {
-        Parameter::List(items) => items,
-        _ => &[],
-    }
-}
-
-fn entity(parameter: &Parameter) -> Option<u64> {
-    match parameter {
-        Parameter::Ref(Name::Entity(id)) => Some(*id),
-        _ => None,
-    }
-}
-
-fn number(parameter: &Parameter) -> Option<f64> {
-    match parameter {
-        Parameter::Real(value) => Some(*value),
-        Parameter::Integer(value) => Some(*value as f64),
-        _ => None,
-    }
-}
 
 fn colour_of(records: &HashMap<u64, &Record>, parameter: &Parameter, depth: usize) -> Option<Rgb> {
     if depth > 12 {

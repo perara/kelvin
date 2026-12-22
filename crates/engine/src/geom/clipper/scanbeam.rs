@@ -354,6 +354,10 @@ impl Clipper64<'_> {
     fn merge_sel_runs(&mut self, start: usize, mid: usize, end: usize, top_y: i64) {
         let mut merged = std::mem::take(&mut self.sel_merged);
         merged.clear();
+        let mut start = start;
+        while start < mid && self.sel_order[start].x <= self.sel_order[mid].x {
+            start += 1;
+        }
         let (mut left, mut right) = (start, mid);
         while left < mid && right < end {
             let r = self.sel_order[right];

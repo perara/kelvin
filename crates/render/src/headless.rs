@@ -7,13 +7,13 @@ const TARGET_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 pub const MAX_PICTURE_SIDE: u32 = 8192;
 
 pub fn render_png(scene: &Scene, camera: &Camera, size: (u32, u32)) -> Vec<u8> {
-    png_of(&render_rgba(scene, camera, size), size, png::Compression::default())
+    render_cameras(Frames::Shared(scene), &[*camera], size, false, None, false, Some(png::Compression::default()))
 }
 
 pub type Edit<'a> = &'a mut dyn FnMut(usize, &mut Scene);
 
 pub fn render_png_moves(scene: &mut Scene, cameras: &[Camera], size: (u32, u32), redraw_all: bool, split_ms: Option<f32>, rest: bool, edit: Edit) -> Vec<u8> {
-    png_of(&render_rgba_cameras(Frames::Edited(scene, edit), cameras, size, redraw_all, split_ms.map(|ms| (1, ms)), rest), size, png::Compression::default())
+    render_cameras(Frames::Edited(scene, edit), cameras, size, redraw_all, split_ms.map(|ms| (1, ms)), rest, Some(png::Compression::default()))
 }
 
 enum Frames<'a> {
@@ -40,12 +40,12 @@ pub fn render_rgba(scene: &Scene, camera: &Camera, size: (u32, u32)) -> Vec<u8> 
 }
 
 fn render_rgba_frames(scene: &Scene, camera: &Camera, size: (u32, u32), frames: usize) -> Vec<u8> {
-    render_rgba_cameras(Frames::Shared(scene), &vec![*camera; frames], size, false, None, false)
+    render_cameras(Frames::Shared(scene), &vec![*camera; frames], size, false, None, false, None)
 }
 
 const REST_FRAMES: usize = 64;
 
-fn render_rgba_cameras(mut frames: Frames, cameras: &[Camera], size: (u32, u32), redraw_all: bool, split_ms: Option<(usize, f32)>, rest: bool) -> Vec<u8> {
+fn render_cameras(mut frames: Frames, cameras: &[Camera], size: (u32, u32), redraw_all: bool, split_ms: Option<(usize, f32)>, rest: bool, png: Option<png::Compression>) -> Vec<u8> {
     let (device, queue) = headless_device();
     let mut renderer = Renderer::new(&device);
     if split_ms.is_none() {
@@ -55,7 +55,7 @@ fn render_rgba_cameras(mut frames: Frames, cameras: &[Camera], size: (u32, u32),
         Frames::Shared(scene) => renderer.upload(&device, &queue, scene),
         Frames::Edited(scene, _) => renderer.sync(&device, &queue, scene),
     }
-    draw_frames(&device, &queue, &mut renderer, frames, cameras, size, redraw_all, split_ms, rest)
+    draw_frames(&device, &queue, &mut renderer, frames, cameras, size, redraw_all, split_ms, rest, png)
 }
 
 pub struct Headless {
@@ -72,6 +72,15 @@ impl Headless {
         Ok(Headless { device, queue, renderers: Vec::new() })
     }
 
+    pub fn snapshot(&mut self, scene: &mut Scene, camera: &Camera, size: (u32, u32)) -> Vec<u8> {
+        let mut renderer = self.renderers.pop().map_or_else(|| Renderer::new(&self.device), |(_, renderer)| renderer);
+        renderer.set_full_draw_ms(0.0);
+        renderer.sync(&self.device, &self.queue, scene);
+        let bytes = draw_frames(&self.device, &self.queue, &mut renderer, Frames::Shared(scene), &[*camera], size, false, None, false, Some(png::Compression::default()));
+        self.renderers.push((scene.id, renderer));
+        bytes
+    }
+
     pub fn png(&mut self, scene: &mut Scene, camera: &Camera, size: (u32, u32)) -> Vec<u8> {
         png_of(&self.rgba(scene, camera, size, false), size, png::Compression::Fast)
     }
@@ -86,7 +95,7 @@ impl Headless {
             }
         };
         renderer.sync(&self.device, &self.queue, scene);
-        let rgba = draw_frames(&self.device, &self.queue, &mut renderer, Frames::Shared(scene), &[*camera], size, redraw_all, None, true);
+        let rgba = draw_frames(&self.device, &self.queue, &mut renderer, Frames::Shared(scene), &[*camera], size, redraw_all, None, true, None);
         self.renderers.push((scene.id, renderer));
         if self.renderers.len() > KEPT_RENDERERS {
             self.renderers.remove(0);
@@ -96,7 +105,7 @@ impl Headless {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn draw_frames(device: &wgpu::Device, queue: &wgpu::Queue, renderer: &mut Renderer, mut frames: Frames, cameras: &[Camera], size: (u32, u32), redraw_all: bool, split_ms: Option<(usize, f32)>, rest: bool) -> Vec<u8> {
+fn draw_frames(device: &wgpu::Device, queue: &wgpu::Queue, renderer: &mut Renderer, mut frames: Frames, cameras: &[Camera], size: (u32, u32), redraw_all: bool, split_ms: Option<(usize, f32)>, rest: bool, png: Option<png::Compression>) -> Vec<u8> {
     let size = (size.0.max(1), size.1.max(1));
     let mut cameras = cameras.to_vec();
     let target = device.create_texture(&wgpu::TextureDescriptor {
@@ -172,12 +181,18 @@ fn draw_frames(device: &wgpu::Device, queue: &wgpu::Queue, renderer: &mut Render
     slice.map_async(wgpu::MapMode::Read, |result| result.expect("map the PNG readback"));
     device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None }).expect("GPU finishes the PNG frame");
     let mapped = slice.get_mapped_range().expect("read the mapped PNG readback");
+    if let Some(compression) = png.filter(|_| row == size.0 * 4) {
+        return png_of(&mapped, size, compression);
+    }
     let mut rgba = Vec::with_capacity((size.0 * size.1 * 4) as usize);
     for y in 0..size.1 as usize {
         let start = y * row as usize;
         rgba.extend_from_slice(&mapped[start..start + size.0 as usize * 4]);
     }
-    rgba
+    match png {
+        Some(compression) => png_of(&rgba, size, compression),
+        None => rgba,
+    }
 }
 
 #[derive(Clone, Copy, Debug)]

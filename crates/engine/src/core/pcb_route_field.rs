@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::HashSet;
 
@@ -286,6 +287,10 @@ struct Cell {
 }
 
 
+fn via_cell(x: i32, y: i32) -> (i32, i32, usize) {
+    (x.div_euclid(TILE), y.div_euclid(TILE), (y.rem_euclid(TILE) * TILE + x.rem_euclid(TILE)) as usize)
+}
+
 struct Field<'t> {
     tool: &'t mut RouterTool,
     request: &'t Request<'t>,
@@ -308,7 +313,7 @@ impl Field<'_> {
         V2::new(self.request.from.x + tx * TILE * self.pitch, self.request.from.y + ty * TILE * self.pitch)
     }
 
-    fn raster(&mut self, probe: FieldProbe, corner: V2, pitch: i32, reach: i32) -> Box<[i32]> {
+    fn raster(&mut self, probe: FieldProbe, corner: V2, pitch: i32, reach: i32, centre_only: bool) -> Box<[i32]> {
         let half = TILE * pitch / 2;
         let radius = (f64::from(half) * std::f64::consts::SQRT_2).ceil() as i32 + reach + CAP;
         let mut cells = vec![CAP; CELLS].into_boxed_slice();
@@ -317,15 +322,15 @@ impl Field<'_> {
         let centre = V2::new(corner.x + half, corner.y + half);
         self.tool.visit_obstacles(self.request.net, self.request.partner, None, probe, centre, radius, &mut |shape, reach, _| {
             obstacles += 1;
-            stamped += stamp(&mut cells, corner, pitch, &shape, reach);
+            stamped += stamp(&mut cells, corner, pitch, &shape, reach, centre_only);
         });
         if let Some(own) = &self.request.own {
-            let mut mine = vec![CAP; CELLS];
+            let mut mine = [CAP; CELLS];
             self.tool.visit_obstacles(self.request.net, None, Some(own.ends.gap), probe, centre, radius, &mut |shape, reach, _| {
                 obstacles += 1;
-                stamped += stamp(&mut mine, corner, pitch, &shape, reach);
+                stamped += stamp(&mut mine, corner, pitch, &shape, reach, centre_only);
             });
-            for (index, (cell, slack)) in cells.iter_mut().zip(mine).enumerate() {
+            for (index, (cell, slack)) in cells.iter_mut().zip(mine.iter().copied()).enumerate() {
                 if slack < *cell && !(own.free)(V2::new(corner.x + index as i32 % TILE * pitch, corner.y + index as i32 / TILE * pitch)) {
                     *cell = slack;
                 }
@@ -338,10 +343,10 @@ impl Field<'_> {
         cells
     }
 
-    fn board_tile(&mut self, probe: FieldProbe, tx: i32, ty: i32, reach: i32) -> Box<[i32]> {
+    fn board_tile<T>(&mut self, probe: FieldProbe, tx: i32, ty: i32, reach: i32, read: impl FnOnce(Cow<'_, [i32]>) -> T) -> T {
         let corner = self.corner(tx, ty);
         if !self.reuse {
-            return self.raster(probe, corner, self.pitch, reach);
+            return read(Cow::Owned(self.raster(probe, corner, self.pitch, reach, false).into_vec()));
         }
         let key = Key { net: self.request.net, partner: self.request.partner, probe, corner, ends: self.request.own.as_ref().map(|own| own.ends) };
         if let Some(kept) = self.store.get(&key) {
@@ -349,22 +354,22 @@ impl Field<'_> {
             self.work.tile_hits += 1;
             self.work.obstacles += kept.obstacles;
             self.work.stamped += kept.stamped;
-            return kept.cells();
+            return read(Cow::Borrowed(kept.cells()));
         }
         self.work.tile_misses += 1;
         let Work { obstacles, stamped, .. } = self.work;
-        let cells = self.raster(probe, corner, self.pitch, reach);
+        let cells = self.raster(probe, corner, self.pitch, reach, false);
         let side = TILE * self.pitch;
         let mut area = Box2I::new(corner, V2L::new(side.into(), side.into()));
         area.inflate_by(reach + self.clearance + CAP);
         self.store.keep(key, area, &cells, self.work.obstacles - obstacles, self.work.stamped - stamped);
-        cells
+        read(Cow::Owned(cells.into_vec()))
     }
 
-    fn close(&self, cells: &mut [i32], layer: Option<u8>, tx: i32, ty: i32) {
-        for closed in self.closed.iter().filter(|closed| closed.layer == layer && closed.x.div_euclid(TILE) == tx && closed.y.div_euclid(TILE) == ty) {
-            cells[(closed.y.rem_euclid(TILE) * TILE + closed.x.rem_euclid(TILE)) as usize] = -CAP;
-        }
+    fn closed_slots(&self, layer: Option<u8>, tx: i32, ty: i32) -> impl Iterator<Item = usize> {
+        self.closed.iter()
+            .filter(move |closed| closed.layer == layer && closed.x.div_euclid(TILE) == tx && closed.y.div_euclid(TILE) == ty)
+            .map(|closed| (closed.y.rem_euclid(TILE) * TILE + closed.x.rem_euclid(TILE)) as usize)
     }
 
     fn probes(&self, tx: i32, ty: i32) -> [V2; 5] {
@@ -399,12 +404,19 @@ impl Field<'_> {
         let on = self.request.layers[layer as usize];
         let (Fit { width, .. }, mixed) = self.fit(on, tx, ty);
         self.work.rule_border_tiles += usize::from(mixed);
-        let mut slack = self.board_tile(FieldProbe::Track { layer: on, width }, tx, ty, width / 2);
-        self.close(&mut slack, Some(layer), tx, ty);
-        if !self.allowed_on(Some(on), tx, ty) {
-            slack.fill(-CAP);
+        let mut cells: Box<[Cell]> = self.board_tile(FieldProbe::Track { layer: on, width }, tx, ty, width / 2, |slack| {
+            slack.iter().map(|&slack| Cell { slack, cost: u32::MAX, from: UNSEEN }).collect()
+        });
+        if self.allowed_on(Some(on), tx, ty) {
+            for slot in self.closed_slots(Some(layer), tx, ty) {
+                cells[slot].slack = -CAP;
+            }
+        } else {
+            for cell in &mut cells {
+                cell.slack = -CAP;
+            }
         }
-        self.tiles.push(slack.iter().map(|&slack| Cell { slack, cost: u32::MAX, from: UNSEEN }).collect());
+        self.tiles.push(cells);
         self.track_grid.set(place, self.tiles.len() - 1);
         self.tiles.len() - 1
     }
@@ -414,32 +426,32 @@ impl Field<'_> {
         (tile, (y.rem_euclid(TILE) * TILE + x.rem_euclid(TILE)) as usize)
     }
 
-    fn via_slack(&mut self, x: i32, y: i32) -> i32 {
-        let (tx, ty) = (x.div_euclid(TILE), y.div_euclid(TILE));
+    fn via_slack(&mut self, (tx, ty, slot): (i32, i32, usize)) -> i32 {
         let place = self.via_grid.place(0, tx, ty);
         let tile = match self.via_grid.get(place) {
             Some(tile) => tile,
             None => {
                 let (Fit { diameter, drill, .. }, mixed) = self.fit(self.request.layers[0], tx, ty);
                 self.work.rule_border_tiles += usize::from(mixed);
-                let mut slack = self.board_tile(FieldProbe::Via { diameter, drill }, tx, ty, diameter / 2);
-                self.close(&mut slack, None, tx, ty);
+                let mut slack = self.board_tile(FieldProbe::Via { diameter, drill }, tx, ty, diameter / 2, |cells| cells.into_owned().into_boxed_slice());
+                for slot in self.closed_slots(None, tx, ty) {
+                    slack[slot] = -CAP;
+                }
                 self.via_tiles.push(slack);
                 self.via_grid.set(place, self.via_tiles.len() - 1);
                 self.via_tiles.len() - 1
             }
         };
-        self.via_tiles[tile][(y.rem_euclid(TILE) * TILE + x.rem_euclid(TILE)) as usize]
+        self.via_tiles[tile][slot]
     }
 
-    fn via_allowed(&mut self, x: i32, y: i32) -> bool {
-        let place = self.allowed_grid.place(0, x.div_euclid(TILE), y.div_euclid(TILE));
+    fn via_allowed(&mut self, x: i32, y: i32, (tx, ty, slot): (i32, i32, usize)) -> bool {
+        let place = self.allowed_grid.place(0, tx, ty);
         let tile = self.allowed_grid.get(place).unwrap_or_else(|| {
             self.allowed_tiles.push(vec![UNKNOWN; CELLS].into_boxed_slice());
             self.allowed_grid.set(place, self.allowed_tiles.len() - 1);
             self.allowed_tiles.len() - 1
         });
-        let slot = (y.rem_euclid(TILE) * TILE + x.rem_euclid(TILE)) as usize;
         if self.allowed_tiles[tile][slot] == UNKNOWN {
             let here = V2::new(self.request.from.x + x * self.pitch, self.request.from.y + y * self.pitch);
             let banned = (self.request.no_via)(here) || self.request.allows.is_some_and(|allows| !allows(None, here));
@@ -449,7 +461,7 @@ impl Field<'_> {
     }
 
     fn slack_at(&mut self, (probe, reach): (FieldProbe, i32), at: V2) -> i32 {
-        self.raster(probe, V2::new(at.x - TILE / 2, at.y - TILE / 2), 1, reach)[(TILE / 2 * TILE + TILE / 2) as usize]
+        self.raster(probe, V2::new(at.x - TILE / 2, at.y - TILE / 2), 1, reach, true)[(TILE / 2 * TILE + TILE / 2) as usize]
     }
 
     fn refine(&mut self, probes: &[(FieldProbe, i32)], at: V2) -> (i32, V2) {
@@ -459,7 +471,7 @@ impl Field<'_> {
             let corner = V2::new(point.x - TILE / 2 * step, point.y - TILE / 2 * step);
             let mut cells = vec![CAP; CELLS].into_boxed_slice();
             for &(probe, reach) in probes {
-                for (cell, slack) in cells.iter_mut().zip(self.raster(probe, corner, step, reach)) {
+                for (cell, slack) in cells.iter_mut().zip(self.raster(probe, corner, step, reach, false)) {
                     *cell = (*cell).min(slack);
                 }
             }
@@ -581,8 +593,9 @@ fn widest(field: &mut Field<'_>, goal: (i32, i32), is_target: &[bool], window: (
             }
         }
         let near = VIA_NEAR_END / field.pitch;
-        if request.vias && x.abs().max(y.abs()) >= near && (x - goal.0).abs().max((y - goal.1).abs()) >= near && field.via_allowed(x, y) {
-            let via = badness(field.via_slack(x, y));
+        let via_at = via_cell(x, y);
+        if request.vias && x.abs().max(y.abs()) >= near && (x - goal.0).abs().max((y - goal.1).abs()) >= near && field.via_allowed(x, y, via_at) {
+            let via = badness(field.via_slack(via_at));
             for other in 0..request.layers.len() as u8 {
                 if other == layer {
                     continue;
@@ -614,7 +627,7 @@ fn widest(field: &mut Field<'_>, goal: (i32, i32), is_target: &[bool], window: (
             return Some(Neck { slack, at: point(x, y), layer: Some(on), proven, blocker });
         }
         if from >= 8 {
-            if badness(field.via_slack(x, y)) == worst {
+            if badness(field.via_slack(via_cell(x, y))) == worst {
                 let Fit { diameter, drill, .. } = field.fit_at(request.layers[0], point(x, y));
                 let blocker = witness(field, FieldProbe::Via { diameter, drill }, point(x, y));
                 return Some(Neck { slack, at: point(x, y), layer: None, proven, blocker });
@@ -642,15 +655,16 @@ fn witness(field: &mut Field<'_>, probe: FieldProbe, at: V2) -> Option<Blocker> 
 pub(super) fn search(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed: &[Closed], store: &mut TileStore) -> Result<Found, Blocked> {
     let started = std::time::Instant::now();
     let mut before = Work::default();
+    let mut open = Open::default();
     let mut reach = REACH;
     let mut outcome = loop {
-        let mut outcome = search_at(tool, request, strict, closed, store, (EFFORTS[0], reach), false);
+        let mut outcome = search_at(tool, request, strict, closed, store, &mut open, (EFFORTS[0], reach), false);
         let mut spent = false;
         if let Err(blocked) = &outcome {
             if blocked.spent {
                 spent = true;
                 before.add(blocked.work);
-                outcome = search_at(tool, request, strict, closed, store, (EFFORTS[1], reach), true);
+                outcome = search_at(tool, request, strict, closed, store, &mut open, (EFFORTS[1], reach), true);
             }
         }
         match outcome {
@@ -670,7 +684,7 @@ pub(super) fn search(tool: &mut RouterTool, request: &Request<'_>, strict: bool,
     outcome
 }
 
-fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed: &[Closed], store: &mut TileStore, ((greed, budget), reach_nm): ((u32, usize), i32), last: bool) -> Result<Found, Blocked> {
+fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed: &[Closed], store: &mut TileStore, open: &mut Open, ((greed, budget), reach_nm): ((u32, usize), i32), last: bool) -> Result<Found, Blocked> {
     let pitch = if request.bias.is_some() { PITCH / 2 } else { PITCH };
     let margin = PITCH / 10;
     let floor = if strict { margin } else { -(f64::from(pitch) * std::f64::consts::FRAC_1_SQRT_2) as i32 };
@@ -700,7 +714,7 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
     let clearance = tool.max_clearance().max(tool.hole_to_hole_min()).max(request.own.as_ref().map_or(0, |own| own.ends.gap));
     let mut field = Field { clearance, tool, request, pitch, tiles: Vec::new(), track_grid: Grid::new(window, request.layers.len()), via_grid: Grid::new(window, 1), via_tiles: Vec::new(), allowed_grid: Grid::new(window, 1), allowed_tiles: Vec::new(), closed, store, reuse, work: Work::default() };
     let guarded = |layer: u8, x: i32, y: i32| if request.guard.is_some_and(|guard| guard.crowds(request.layers[layer as usize], place(x, y))) { STEP } else { 0 };
-    let mut open = Open::default();
+    open.clear();
     let entry = |cost: u32, layer: u8, x: i32, y: i32| {
         let (distance, change) = (octile(goal.0 - x, goal.1 - y), if is_target[layer as usize] { 0 } else { via_cost });
         Entry { priority: cost + distance * greed / 4 + change, estimate: distance + change, layer, x, y }
@@ -744,6 +758,7 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
         let arrived = field.tiles[tile][slot].from;
         let length = cap.as_mut().map_or(0, |cap| cap.settle((layer, x, y), arrived));
         let fits = |to| cap.as_ref().is_none_or(|cap| cap.fits(length, (layer, x, y), to));
+        let mut reference = None;
         let turns = &TURNS[usize::from(arrived.min(8))];
         let (lx, ly) = (x.rem_euclid(TILE), y.rem_euclid(TILE));
         for direction in 0..8u8 {
@@ -766,7 +781,7 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
                 continue;
             }
             let split = if let Some(plane) = &request.plane {
-                let Some(cost) = plane.step(request.layers[layer as usize],place(x,y),place(nx,ny)) else {continue};
+                let Some(cost) = plane.step(request.layers[layer as usize], place(x, y), place(nx, ny), &mut reference) else {continue};
                 cost * STEP
             } else {0};
             let axis = request.experiment.direction_cost(request.layers[layer as usize], direction);
@@ -779,11 +794,11 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
             }
         }
         let far_from_ends = x.abs().max(y.abs()) >= near && (x - goal.0).abs().max((y - goal.1).abs()) >= near;
-        let via_slack = if request.vias && arrived < 8 && far_from_ends { field.via_slack(x, y) } else { floor - 1 };
-        if via_slack >= floor && field.via_allowed(x, y) {
-            let (tx, ty) = (x.div_euclid(TILE), y.div_euclid(TILE));
+        let via_at = via_cell(x, y);
+        let via_slack = if request.vias && arrived < 8 && far_from_ends { field.via_slack(via_at) } else { floor - 1 };
+        if via_slack >= floor && field.via_allowed(x, y, via_at) {
+            let (tx, ty, next_slot) = via_at;
             let under = field.track_grid.place(0, tx, ty);
-            let next_slot = (ly * TILE + lx) as usize;
             for other in 0..layers as u8 {
                 if other == layer || !fits((other, x, y)) {
                     continue;
@@ -901,7 +916,7 @@ fn waypoints(field: &mut Field<'_>, path: &[Step], margin: i32) -> Found {
             continue;
         }
         let mut at = place(step);
-        let judged = !(request.at_end)(at) && (short[index] || via_to.is_some_and(|_| field.via_slack(step.x, step.y) < margin));
+        let judged = !(request.at_end)(at) && (short[index] || via_to.is_some_and(|_| field.via_slack(via_cell(step.x, step.y)) < margin));
         if judged {
             let track = |layer: u8| {
                 let (layer, at) = (request.layers[layer as usize], at);

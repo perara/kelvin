@@ -4,6 +4,23 @@ use rune_kit::{Button, ButtonVariant, Kit};
 use super::{List, State};
 use crate::theme::{Colors, motion, radius, size, space, text as ty};
 
+pub(super) fn chip(key: impl Into<String>, label: &'static str, on: bool, c: &Colors) -> El {
+    row().key(key)
+        .h(24.0)
+        .px(8.0)
+        .items_center()
+        .radius(radius::ROW)
+        .fill(if on { c.accent_wash } else { rune::Color::TRANSPARENT })
+        .hover(c.hover).press(c.pressed)
+        .cursor(Cursor::Pointer)
+        .focusable(true)
+        .role("checkbox")
+        .checked(on)
+        .label(label)
+        .motion(motion::FAST)
+        .child(text(label).font(if on { ty::LABEL_STRONG } else { ty::LABEL }).color(if on { c.ink } else { c.ink_muted }))
+}
+
 fn skin(e: El, c: &Colors) -> El {
     let e = e.fill(c.panel)
         .radius(radius::PANEL)

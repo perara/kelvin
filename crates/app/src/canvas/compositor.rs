@@ -20,7 +20,7 @@ pub struct CanvasCompositor<S> {
     gpu: Option<Gpu>,
     moving: bool,
     snapshot: bool,
-    stats: FrameStats,
+    stats: Option<FrameStats>,
 }
 
 const PARKED_MAX: usize = 6;
@@ -36,7 +36,7 @@ struct Gpu {
 impl<S: 'static> CanvasCompositor<S> {
     pub fn new(access: fn(&mut S) -> &mut [Canvas], kept: fn(&S) -> Vec<u64>) -> CanvasCompositor<S> {
         let snapshot = std::env::args_os().any(|arg| arg == "--snap");
-        CanvasCompositor { access, kept, gpu: None, moving: false, snapshot, stats: FrameStats::default() }
+        CanvasCompositor { access, kept, gpu: None, moving: false, snapshot, stats: rune::is_headless().then(FrameStats::default) }
     }
 }
 
@@ -90,7 +90,7 @@ impl<S: 'static> Compositor<S> for CanvasCompositor<S> {
     }
 
     fn summary(&mut self, _device: &wgpu::Device) -> Option<String> {
-        let s = &self.stats;
+        let s = self.stats.as_ref()?;
         let memory = self.gpu.as_ref().map_or_else(String::new, |gpu| memory_lines("canvas", gpu.renderers.iter().flatten()) + &memory_lines("parked", gpu.parked.iter()));
         Some(format!(
             "canvas: {}\ncanvas: {}\ncanvas: {}{memory}",
@@ -122,7 +122,20 @@ impl<S: 'static> CanvasCompositor<S> {
         let calm = f.rt.system_reduced_motion();
         let kept = (self.kept)(&f.rt.state);
         let canvases = (self.access)(&mut f.rt.state);
-        let slots: Vec<Option<[f32; 4]>> = (0..canvases.len()).map(|i| slot_rect(&f.rt.instances, CANVAS_MARK + i as u32)).collect();
+        let mut slots = vec![None; canvases.len()];
+        let mut missing = slots.len();
+        for instance in &f.rt.instances {
+            if missing == 0 {
+                break;
+            }
+            if instance.params[1] == KIND_EFFECT
+                && let Some(slot) = slots.get_mut(mark_of(instance).wrapping_sub(CANVAS_MARK) as usize)
+                && slot.is_none()
+            {
+                *slot = Some(instance.rect);
+                missing -= 1;
+            }
+        }
         gpu.renderers.resize_with(canvases.len().max(gpu.renderers.len()), || None);
         let shown: Vec<u64> = canvases.iter().map(|canvas| canvas.scene.id()).collect();
         gpu.parked.retain(|parked| kept.contains(&parked.scene_id()) || shown.contains(&parked.scene_id()));
@@ -140,14 +153,18 @@ impl<S: 'static> CanvasCompositor<S> {
                 for renderer in gpu.renderers.iter_mut().flatten() {
                     renderer.frame_overhead(ui);
                 }
-                self.stats.ui_gpu_ms.push(ui);
+                if let Some(stats) = &mut self.stats {
+                    stats.ui_gpu_ms.push(ui);
+                }
                 scene_ms.get_or_insert(0.0);
                 for canvas in canvases.iter_mut() {
                     canvas.timing.ui_gpu_ms = ui;
                 }
             }
             if let Some(scene) = scene_ms {
-                self.stats.scene_gpu_ms.push(scene);
+                if let Some(stats) = &mut self.stats {
+                    stats.scene_gpu_ms.push(scene);
+                }
                 for canvas in canvases.iter_mut() {
                     canvas.timing.scene_gpu_ms = scene;
                     canvas.timing.readings += 1;
@@ -218,7 +235,9 @@ impl<S: 'static> CanvasCompositor<S> {
             t.ui_starts(f.encoder);
         }
         let encode_ms = started.elapsed().as_secs_f32() * 1000.0;
-        self.stats.encode_cpu_ms.push(encode_ms);
+        if let Some(stats) = &mut self.stats {
+            stats.encode_cpu_ms.push(encode_ms);
+        }
         for canvas in canvases.iter_mut() {
             canvas.timing.encode_cpu_ms = encode_ms;
         }

@@ -1,5 +1,5 @@
 use kelvin_engine::settings::layer_ids::{LAYER_3D_BOARD, LAYER_3D_COPPER_TOP, LAYER_3D_SILKSCREEN_BOTTOM, LAYER_3D_SILKSCREEN_TOP, LAYER_3D_SOLDERMASK_BOTTOM, LAYER_3D_SOLDERMASK_TOP, LAYER_3D_SOLDERPASTE};
-use kelvin_engine::settings::color_settings::{ColorSettings, create_builtin_color_settings};
+use kelvin_engine::settings::color_settings::{ColorSettings, builtin_default};
 use kelvin_render::pcb::Palette;
 use kelvin_render::pcb::kelvin::{oklch, oklcha};
 
@@ -35,7 +35,7 @@ impl LayerPalette {
     }
 
     pub fn solid(self, mut colors: ColorSettings) -> ColorSettings {
-        let kicad = create_builtin_color_settings().remove(0).values;
+        let kicad = builtin_default().values;
         let mask = oklcha(0.3, 0.05, 162.0, 0.88);
         let silk = oklch(0.965, 0.004, 85.0);
         let own = [

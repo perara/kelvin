@@ -34,26 +34,34 @@ impl Entry {
 }
 
 impl Open {
+    pub(super) fn clear(&mut self) {
+        self.near.clear();
+        self.far.clear();
+        self.at = 0;
+    }
+
     pub(super) fn push(&mut self, entry: Entry) {
         let key = Reverse(entry.pack());
         let bucket = (entry.priority >> SPAN) as usize;
         if bucket < self.at {
             let held = std::mem::take(&mut self.near).into_vec();
-            self.put_away(self.at, held);
+            let pending = self.bucket(self.at);
+            debug_assert!(pending.is_empty());
+            *pending = held;
             self.at = bucket;
         }
         if bucket == self.at {
             self.near.push(key);
         } else {
-            self.put_away(bucket, [key]);
+            self.bucket(bucket).push(key);
         }
     }
 
-    fn put_away(&mut self, bucket: usize, keys: impl IntoIterator<Item = Reverse<u128>>) {
+    fn bucket(&mut self, bucket: usize) -> &mut Vec<Reverse<u128>> {
         if bucket >= self.far.len() {
             self.far.resize_with(bucket + 1, Vec::new);
         }
-        self.far[bucket].extend(keys);
+        &mut self.far[bucket]
     }
 
     pub(super) fn pop(&mut self) -> Option<Entry> {

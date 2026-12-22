@@ -1,7 +1,7 @@
 // Port of KiCad 10.0.8 thirdparty/clipper2/Clipper2Lib/src/clipper.engine.cpp (ClipperBase::AddLocMin and AddPaths_).
 // Clipper2 is copyright Angus Johnson 2010-2026 and is under the Boost Software License 1.0 (https://www.boost.org/LICENSE_1_0.txt).
 
-use super::core::{Path64, Point64};
+use super::core::Path64;
 use super::engine::*;
 
 const KINETIC_LIMIT: u64 = 1 << 31;
@@ -22,23 +22,11 @@ impl Clipper64<'_> {
             return;
         }
         self.wide |= paths.iter().flatten().any(|p| p.x.unsigned_abs() > KINETIC_LIMIT || p.y.unsigned_abs() > KINETIC_LIMIT);
-        let base = self.verts.len() as u32;
-        self.verts.resize(
-            self.verts.len() + total_vertex_count,
-            Vertex { pt: Point64::default(), next: NIL, prev: NIL, flags: 0 },
-        );
-        let mut v = base;
+        self.verts.reserve(total_vertex_count.min(4096));
         for path in paths {
-            let v0 = v;
-            let mut curr_v = v;
+            let v0 = self.verts.len() as u32;
+            let mut curr_v = v0;
             let mut prev_v = NIL;
-
-            if path.is_empty() {
-                continue;
-            }
-
-            self.verts[v as usize].prev = NIL;
-            let mut cnt = 0;
             for &pt in path {
                 if prev_v != NIL {
                     if self.verts[prev_v as usize].pt == pt {
@@ -46,15 +34,12 @@ impl Clipper64<'_> {
                     }
                     self.verts[prev_v as usize].next = curr_v;
                 }
-                let cv = &mut self.verts[curr_v as usize];
-                cv.prev = prev_v;
-                cv.pt = pt;
-                cv.flags = 0;
+                self.verts.push(Vertex { pt, next: NIL, prev: prev_v, flags: 0 });
                 prev_v = curr_v;
                 curr_v += 1;
-                cnt += 1;
             }
-            if prev_v == NIL || self.verts[prev_v as usize].prev == NIL {
+            if curr_v - v0 < 2 {
+                self.verts.truncate(v0 as usize);
                 continue;
             }
             if !is_open && self.verts[prev_v as usize].pt == self.verts[v0 as usize].pt {
@@ -62,8 +47,7 @@ impl Clipper64<'_> {
             }
             self.verts[prev_v as usize].next = v0;
             self.verts[v0 as usize].prev = prev_v;
-            v = curr_v;
-            if cnt < 2 || (cnt == 2 && !is_open) {
+            if curr_v - v0 == 2 && !is_open {
                 continue;
             }
 

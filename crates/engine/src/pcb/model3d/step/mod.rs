@@ -20,7 +20,7 @@ use truck_meshalgo::prelude::*;
 use truck_stepio::r#in::alias::{Curve3D, ElementarySurface, Surface};
 use truck_stepio::r#in::ruststep::{
     self,
-    ast::{EntityInstance, Exchange, Name, Parameter},
+    ast::{EntityInstance, Exchange, Name, Parameter, Record},
     parser::exchange::entity_instance_list,
     tables::PlaceHolder,
 };
@@ -58,6 +58,35 @@ const WRAPPED_SHARE: f64 = 0.02;
 const MINIMUM_WRAPPED_TRIANGLES: usize = 3;
 const EDGE_SAMPLES: u32 = 16;
 const FACE_REACH_RATIO: f64 = 1.2;
+
+fn arguments(record: &Record) -> &[Parameter] {
+    match &record.parameter {
+        Parameter::List(items) => items,
+        _ => &[],
+    }
+}
+
+fn entity(parameter: &Parameter) -> Option<u64> {
+    match parameter {
+        Parameter::Ref(Name::Entity(id)) => Some(*id),
+        _ => None,
+    }
+}
+
+fn entities(parameter: &Parameter) -> Vec<u64> {
+    match parameter {
+        Parameter::List(items) => items.iter().filter_map(entity).collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn number(parameter: &Parameter) -> Option<f64> {
+    match parameter {
+        Parameter::Real(value) => Some(*value),
+        Parameter::Integer(value) => Some(*value as f64),
+        _ => None,
+    }
+}
 
 pub fn load_step(path: &Path) -> Result<Scene, StepError> {
     let bytes = std::fs::read(path).map_err(|_| StepError::Unreadable)?;

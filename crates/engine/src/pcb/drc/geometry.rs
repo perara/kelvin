@@ -167,12 +167,12 @@ fn via_hole(via: &Via) -> ShapeSegment {
 
 impl ExprBoard<'_> {
     pub fn pad_shapes(&self, footprint: u32, pad: u32) -> &PadShapes {
-        self.pad_shapes[footprint as usize][pad as usize]
+        self.caches.pad_shapes[footprint as usize][pad as usize]
             .get_or_init(|| self.board.footprints[footprint as usize].pads[pad as usize].build_effective_shapes(self.design.max_error))
     }
 
     pub fn zone_outline(&self, item: ItemId) -> std::sync::Arc<ShapePolySet> {
-        self.zone_outlines.get_or_init(item, || {
+        self.caches.zone_outlines.get_or_init(item, || {
             let zone = zone_of(self.board, item).expect("a zone outline names a zone");
             let mut poly = zone_outline_poly_set(zone);
             poly.cache_triangulation_with(false, false, Threads::Caller);
@@ -181,7 +181,7 @@ impl ExprBoard<'_> {
     }
 
     pub fn deflated_zone_outline(&self, item: ItemId) -> std::sync::Arc<ShapePolySet> {
-        self.deflated_outlines.get_or_init(item, || {
+        self.caches.deflated_outlines.get_or_init(item, || {
             let zone = zone_of(self.board, item).expect("a rule area names a zone");
             let mut poly = zone_outline_poly_set(zone);
             poly.clear_arcs();
@@ -192,7 +192,7 @@ impl ExprBoard<'_> {
     }
 
     pub fn zone_fill(&self, item: ItemId, layer: PcbLayerId) -> std::sync::Arc<ShapePolySet> {
-        self.zone_fills.get_or_init((item, layer), || {
+        self.caches.zone_fills.get_or_init((item, layer), || {
             if let ItemId::Zone(index) = item {
                 return crate::pcb::connectivity::algo::zone_fill_poly_set(self.board, index as usize, layer);
             }

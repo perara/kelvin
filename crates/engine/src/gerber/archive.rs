@@ -1,5 +1,7 @@
 // Port of KiCad 10.0.8 gerbview/files.cpp (unarchiveFiles: the entries that wxZipInputStream gives, in archive order).
 
+use std::borrow::Cow;
+
 use super::GerberError;
 
 const CENTRAL_HEADER: u32 = 0x0201_4b50;
@@ -26,16 +28,16 @@ fn truncated() -> GerberError {
 }
 
 pub fn zip_entries(bytes: &[u8]) -> Result<Vec<ZipEntry>, GerberError> {
-    read_entries(bytes, false)
+    Ok(read_entries(bytes, false, Cow::into_owned)?.into_iter().map(|(name, data)| ZipEntry { name, data }).collect())
 }
 
 impl ZipEntry {
-    pub(crate) fn fabrication(bytes: &[u8]) -> Result<Vec<Self>, GerberError> {
-        read_entries(bytes, true)
+    pub(crate) fn fabrication<T>(bytes: &[u8], inspect: impl Fn(&[u8]) -> T) -> Result<Vec<(String, T)>, GerberError> {
+        read_entries(bytes, true, |data| inspect(&data))
     }
 }
 
-fn read_entries(bytes: &[u8], fabrication: bool) -> Result<Vec<ZipEntry>, GerberError> {
+fn read_entries<'a, T>(bytes: &'a [u8], fabrication: bool, inspect: impl Fn(Cow<'a, [u8]>) -> T) -> Result<Vec<(String, T)>, GerberError> {
     let end = (0..bytes.len().saturating_sub(21)).rev().find(|&at| u32_at(bytes, at).is_ok_and(|sig| sig == END_OF_CENTRAL)).ok_or_else(|| GerberError::Archive("not a zip file".into()))?;
     let count = u16_at(bytes, end + 10)? as usize;
     let mut at = u32_at(bytes, end + 16)? as usize;
@@ -48,7 +50,7 @@ fn read_entries(bytes: &[u8], fabrication: bool) -> Result<Vec<ZipEntry>, Gerber
         || directory + u32_at(bytes, end + 12)? as usize != end) {
         return Err(invalid());
     }
-    let mut entries = Vec::with_capacity(count);
+    let mut entries: Vec<(String, T)> = Vec::with_capacity(count);
     for _ in 0..count {
         if u32_at(bytes, at)? != CENTRAL_HEADER {
             return Err(GerberError::Archive("the zip directory is damaged".into()));
@@ -73,7 +75,7 @@ fn read_entries(bytes: &[u8], fabrication: bool) -> Result<Vec<ZipEntry>, Gerber
         let name = String::from_utf8_lossy(bytes.get(at + 46..at + 46 + name_len).ok_or_else(truncated)?).into_owned();
         at += 46 + name_len + extra_len + comment_len;
         if fabrication && (name.is_empty() || name.contains(['/', '\\', ':', '\0', '\u{fffd}']) || matches!(name.as_str(), "." | "..")
-            || entries.iter().any(|entry: &ZipEntry| entry.name.eq_ignore_ascii_case(&name))) {
+            || entries.iter().any(|(previous, _)| previous.eq_ignore_ascii_case(&name))) {
             return Err(invalid());
         }
         if name.ends_with('/') {
@@ -87,9 +89,9 @@ fn read_entries(bytes: &[u8], fabrication: bool) -> Result<Vec<ZipEntry>, Gerber
         next_local = start + compressed;
         let data = match method {
             STORED if fabrication && compressed != size => return Err(invalid()),
-            DEFLATED if fabrication => miniz_oxide::inflate::decompress_to_vec_with_limit(raw, size).map_err(|_| invalid())?,
-            STORED => raw.to_vec(),
-            DEFLATED => miniz_oxide::inflate::decompress_to_vec(raw).map_err(|_| GerberError::Archive(format!("the zip entry {name} does not inflate")))?,
+            DEFLATED if fabrication => Cow::Owned(miniz_oxide::inflate::decompress_to_vec_with_limit(raw, size).map_err(|_| invalid())?),
+            STORED => Cow::Borrowed(raw),
+            DEFLATED => Cow::Owned(miniz_oxide::inflate::decompress_to_vec(raw).map_err(|_| GerberError::Archive(format!("the zip entry {name} does not inflate")))?),
             other => return Err(GerberError::Archive(format!("the zip entry {name} uses compression method {other}"))),
         };
         if fabrication {
@@ -99,7 +101,7 @@ fn read_entries(bytes: &[u8], fabrication: bool) -> Result<Vec<ZipEntry>, Gerber
                 return Err(invalid());
             }
         }
-        entries.push(ZipEntry { name, data });
+        entries.push((name, inspect(data)));
     }
     if fabrication && (at != end || next_local != directory) {
         return Err(invalid());
@@ -115,23 +117,24 @@ mod tests {
     #[test]
     fn fab_check_bounds_inflation_and_rejects_conflicting_headers_and_names() {
         let pack = |files: &[(&str, &[u8])]| archive::zip(files, &DateTime::now()).unwrap();
+        let check = |bytes: &[u8]| ZipEntry::fabrication(bytes, <[u8]>::to_vec);
         let good = pack(&[("a.gbr", b"123456789")]);
-        assert_eq!(ZipEntry::fabrication(&good).unwrap()[0].data.as_slice(), b"123456789");
+        assert_eq!(check(&good).unwrap()[0].1.as_slice(), b"123456789");
         let central = u32_at(&good, good.len() - 6).unwrap() as usize;
         let mut renamed = good.clone();
         renamed[30] = b'b';
-        assert!(ZipEntry::fabrication(&renamed).is_err());
+        assert!(check(&renamed).is_err());
         for size in [1u32, 64 * 1024 * 1024 + 1] {
             let mut forged = good.clone();
             forged[22..26].copy_from_slice(&size.to_le_bytes());
             forged[central + 24..central + 28].copy_from_slice(&size.to_le_bytes());
-            assert!(ZipEntry::fabrication(&forged).is_err());
+            assert!(check(&forged).is_err());
         }
         let mut wrong_crc = good;
         wrong_crc[14] ^= 1;
         wrong_crc[central + 16] ^= 1;
-        assert!(ZipEntry::fabrication(&wrong_crc).is_err());
-        assert!(ZipEntry::fabrication(&pack(&[("a", b"1"), ("A", b"2")])).is_err());
-        assert!(ZipEntry::fabrication(&pack(&[("../a", b"1")])).is_err());
+        assert!(check(&wrong_crc).is_err());
+        assert!(check(&pack(&[("a", b"1"), ("A", b"2")])).is_err());
+        assert!(check(&pack(&[("../a", b"1")])).is_err());
     }
 }

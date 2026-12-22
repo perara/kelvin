@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::fs;
+use std::sync::{Arc, Mutex};
 use std::path::{Path, PathBuf};
 
 use crate::project::env_vars::Environment;
@@ -18,11 +19,35 @@ use crate::sch::{SymbolLib, parse_symbol_lib};
 use super::item::{ErcCode, ErcItem, ItemRef};
 use super::{Erc, mismatch};
 
+#[derive(Debug, Default, Clone)]
+pub(crate) struct SymbolCache(Arc<Mutex<HashMap<PathBuf, (String, Arc<SymbolLib>)>>>);
+
+impl SymbolCache {
+    fn parse(&self, path: &Path, text: String) -> Option<Arc<SymbolLib>> {
+        const LIMIT: usize = 8 * 1024 * 1024;
+        let entries = || self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, lib)) = entries().get(path).filter(|(previous, _)| *previous == text) {
+            return Some(lib.clone());
+        }
+        let lib = Arc::new(parse_symbol_lib(&text).ok()?);
+        if text.len() <= LIMIT {
+            let mut cache = entries();
+            cache.remove(path);
+            if cache.values().map(|(s, _)| s.len()).sum::<usize>() + text.len() > LIMIT {
+                cache.clear();
+            }
+            cache.insert(path.to_owned(), (text, lib.clone()));
+        }
+        Some(lib)
+    }
+}
+
 pub struct Libraries {
+    pub(super) cache: Option<SymbolCache>,
     environment: Environment,
     symbols: Vec<LibraryRow>,
     footprints: Vec<LibraryRow>,
-    symbol_libs: HashMap<String, Option<SymbolLib>>,
+    symbol_libs: HashMap<String, Option<Arc<SymbolLib>>>,
     footprint_libs: HashMap<String, Option<PathBuf>>,
 }
 
@@ -38,6 +63,7 @@ impl Libraries {
         Libraries {
             symbols: rows(LibraryKind::Symbol),
             footprints: rows(LibraryKind::Footprint),
+            cache: None,
             symbol_libs: HashMap::new(),
             footprint_libs: HashMap::new(),
             environment,
@@ -51,12 +77,15 @@ impl Libraries {
     fn symbol_lib(&mut self, nickname: &str, library_type: &str, path: &Path) -> Option<&SymbolLib> {
         if !self.symbol_libs.contains_key(nickname) {
             let lib = match library_type {
-                "Legacy" => LegacyLibCache::load(path).ok().map(|cache| cache.symbol_lib()),
-                _ => fs::read_to_string(path).ok().and_then(|text| parse_symbol_lib(&text).ok()),
+                "Legacy" => LegacyLibCache::load(path).ok().map(|cache| Arc::new(cache.symbol_lib())),
+                _ => fs::read_to_string(path).ok().and_then(|text| match &self.cache {
+                    Some(cache) => cache.parse(path, text),
+                    None => parse_symbol_lib(&text).ok().map(Arc::new),
+                }),
             };
             self.symbol_libs.insert(nickname.to_string(), lib);
         }
-        self.symbol_libs[nickname].as_ref()
+        self.symbol_libs[nickname].as_deref()
     }
 
     fn footprint_lib(&mut self, nickname: &str, path: &Path) -> Option<&Path> {
@@ -285,4 +314,15 @@ impl Libraries {
             Some(lib) => lib.symbol(symbol_name).map_or(SymbolLookup::Missing, |symbol| SymbolLookup::Found(mismatch::flatten(lib, symbol))),
         }
     }
+}
+
+#[test]
+fn erc_reuses_only_identical_symbol_sources() {
+    let cache = SymbolCache::default();
+    let path = Path::new("example.kicad_sym");
+    let text = "(kicad_symbol_lib (version 20231120) (generator test))";
+    let first = cache.parse(path, text.into()).unwrap();
+    assert!(Arc::ptr_eq(&first, &cache.parse(path, text.into()).unwrap()));
+    assert!(cache.parse(path, "invalid".into()).is_none());
+    assert!(!Arc::ptr_eq(&first, &cache.parse(path, text.replace("test", "edit")).unwrap()));
 }

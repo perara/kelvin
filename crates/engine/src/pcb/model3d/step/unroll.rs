@@ -198,7 +198,7 @@ pub fn unroll(piece: &Compressed, tolerance: f64, limit: f64) -> Option<Fill> {
     for piece_polygon in cells {
         let corners: Vec<V2> = piece_polygon.iter().map(|&p| grid(p, v_units)).collect();
         let mut set = ShapePolySet::new();
-        set.add_outline(&ShapeLineChain::from_points(&corners, true));
+        set.push_outline(ShapeLineChain::from_points(&corners, true));
         set.cache_triangulation(false, false);
         for polygon_index in 0..set.triangulated_poly_count() {
             let triangulated = set.triangulated_polygon(polygon_index as i32);

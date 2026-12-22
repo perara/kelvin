@@ -83,7 +83,7 @@ impl EdaShape {
             let mut yy = y_offset;
             while yy <= bbox.bottom() {
                 let corners = [V2::new(xx, yy), V2::new(xx + hole_size, yy), V2::new(xx + hole_size, yy + hole_size), V2::new(xx, yy + hole_size)];
-                holes.add_outline(&ShapeLineChain::from_points(&corners, true));
+                holes.push_outline(ShapeLineChain::from_points(&corners, true));
                 yy += grid_size;
             }
             xx += grid_size;

@@ -179,7 +179,7 @@ pub fn load_settings() -> Eda3dViewerSettings {
     if cfg.current_layer_preset == LEGACY_PRESET_FLAG {
         cfg.use_stackup_colors = false;
         if cfg.find_preset(LEGACY_COLORS).is_none() {
-            let theme = kelvin_engine::settings::color_settings::create_builtin_color_settings().remove(0).values;
+            let theme = kelvin_engine::settings::color_settings::builtin_default().values;
             let mut preset = LayerPreset3d::new(LEGACY_COLORS);
             preset.layers = BoardAdapter::default_visible_layers();
             preset.colors = BoardAdapter::default_colors(&theme);

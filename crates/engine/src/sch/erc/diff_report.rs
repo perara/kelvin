@@ -14,7 +14,7 @@ use crate::sch::lib_symbol::{LibSymbol, Pin};
 use crate::sch::shape::{Shape, ShapeKind};
 
 use super::describe::{ellipsize_menu_text, pin_shape_text, pin_type_text, Units};
-use super::mismatch::{get_pin, matching_field, pins, shape_cmp, shape_set};
+use super::mismatch::{get_pin, matching_field, shape_cmp, shape_set};
 
 const ARC_LOW_DEF_IU: i32 = 200;
 
@@ -70,7 +70,7 @@ pub fn compare_with_report(schematic: &LibSymbol, library: &LibSymbol, report: &
         }
     }
 
-    for a in pins(schematic) {
+    for a in schematic.pins() {
         match get_pin(library, &a.number, a.unit, a.body_style) {
             None => say(format!("Extra pin in schematic symbol: {}.", pin_description(a))),
             Some(b) => {
@@ -80,7 +80,7 @@ pub fn compare_with_report(schematic: &LibSymbol, library: &LibSymbol, report: &
             }
         }
     }
-    for b in pins(library) {
+    for b in library.pins() {
         if get_pin(schematic, &b.number, b.unit, b.body_style).is_none() {
             say(format!("Missing pin in schematic symbol: {}.", pin_description(b)));
         }

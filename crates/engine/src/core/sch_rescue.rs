@@ -14,7 +14,7 @@ use crate::sch::SymbolLib;
 use crate::sch::common::{LibId, unescape_string};
 use crate::sch::field::FieldId;
 use crate::sch::legacy_lib::LegacyLibCache;
-use crate::sch::lib_symbol::{LibItem, LibSymbol, Pin};
+use crate::sch::lib_symbol::LibSymbol;
 use crate::sch::screen::SchItem;
 
 use super::args::{ArgDef, ArgKind, Args};
@@ -68,16 +68,9 @@ impl Candidate {
     }
 }
 
-fn pins(symbol: &LibSymbol) -> impl Iterator<Item = &Pin> {
-    symbol.items.iter().filter_map(|item| match item {
-        LibItem::Pin(pin) => Some(pin),
-        _ => None,
-    })
-}
-
 pub(super) fn pins_conflict_with(symbol: &LibSymbol, other: &LibSymbol) -> bool {
-    pins(symbol).any(|pin| {
-        !pins(other).any(|candidate| {
+    symbol.pins().any(|pin| {
+        !other.pins().any(|candidate| {
             pin.unit == candidate.unit
                 && pin.body_style == candidate.body_style
                 && pin.position == candidate.position

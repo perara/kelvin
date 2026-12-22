@@ -64,7 +64,7 @@ fn poly_set(value: &Value) -> Result<ShapePolySet, String> {
     let mut set = ShapePolySet::default();
     for polygon in value.as_array().ok_or_else(|| format!("{value} is not a polygon set"))? {
         let parts = polygon.as_array().filter(|parts| parts.len() == 2).ok_or_else(|| format!("{polygon} is not a polygon"))?;
-        let outline = set.add_outline(&ShapeLineChain::from_points(&points(&parts[0])?, true));
+        let outline = set.push_outline(ShapeLineChain::from_vertices(points(&parts[0])?, true));
         for hole in parts[1].as_array().ok_or_else(|| format!("{} is not a hole list", parts[1]))? {
             set.add_hole(&ShapeLineChain::from_points(&points(hole)?, true), outline);
         }

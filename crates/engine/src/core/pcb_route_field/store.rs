@@ -47,8 +47,8 @@ pub(super) struct Kept {
 }
 
 impl Kept {
-    pub(super) fn cells(&self) -> Box<[i32]> {
-        self.cells.clone().unwrap_or_else(|| vec![CAP; CELLS].into_boxed_slice())
+    pub(super) fn cells(&self) -> &[i32] {
+        self.cells.as_deref().unwrap_or(&[CAP; CELLS])
     }
 }
 

@@ -200,7 +200,7 @@ mod tests {
                 let mut points: Vec<V2> = (0..3 + below(10)).map(|_| V2::new(x + below(8) * unit, y + below(8) * unit)).collect();
                 let angle = |p: &V2| f64::from(p.y - y - 4 * unit).atan2(f64::from(p.x - x - 4 * unit));
                 points.sort_by(|a, b| angle(a).total_cmp(&angle(b)));
-                polys.add_outline(&ShapeLineChain::from_points(&points, true));
+                polys.push_outline(ShapeLineChain::from_vertices(points, true));
             }
             let distance = unit * (2 + below(8));
             let mut one_by_one = VertexConnector::new(polys.bbox_from_caches(), &polys, distance);

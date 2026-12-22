@@ -65,7 +65,7 @@ impl StripeIndex {
         }
 
         if total_refs > index.edges.len() as i64 * 8 {
-            index.edges.clear();
+            index.edges = Vec::new();
             return index;
         }
 

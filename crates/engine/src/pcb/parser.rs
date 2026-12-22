@@ -82,8 +82,8 @@ pub struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     pub fn new(source: &'a str) -> Parser<'a> {
-        let mut layer_indices = HashMap::new();
-        let mut layer_masks = HashMap::new();
+        let mut layer_indices = HashMap::with_capacity(PCB_LAYER_ID_COUNT as usize);
+        let mut layer_masks = HashMap::with_capacity(PCB_LAYER_ID_COUNT as usize + 23);
         for id in 0..PCB_LAYER_ID_COUNT {
             let layer = PcbLayerId(id);
             layer_indices.insert(layer.name(), layer);

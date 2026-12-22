@@ -79,6 +79,7 @@ pub(super) struct OutRec {
     pub bounds: Rect64,
     pub path: Path64,
     pub is_open: bool,
+    pub index_path: bool,
     pub pip_index: Option<StripeIndex>,
 }
 

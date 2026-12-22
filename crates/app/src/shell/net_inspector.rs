@@ -7,10 +7,10 @@ use std::collections::HashSet;
 use rune::{Cursor, El, GrowthSpec, Key, TextEdit, col, edit_access, el, row, text, text_input};
 use serde_json::{Value, json};
 
-use super::chrome::{Cut, Weight, button, face, panel};
+use super::chrome::{Cut, Weight, button, chip, face, panel};
 use crate::theme::Colors;
 use super::State;
-use crate::theme::{motion, radius, space, text as ty};
+use crate::theme::{radius, space, text as ty};
 
 const ROW_H: f32 = space::ROW_H;
 const FILTER: &str = "net-inspector-filter";
@@ -340,23 +340,6 @@ fn net_line(s: &State, position: usize) -> El {
 
 fn line_key(s: &State, position: usize) -> Cow<'_, str> {
     Cow::Owned(format!("net-inspector-row-{position}-{}", s.net_inspector.as_ref().map_or(0, |inspector| inspector.rows.len())))
-}
-
-fn chip(key: &'static str, label: &'static str, on: bool, c: &Colors) -> El {
-    row().key(key)
-        .h(24.0)
-        .px(8.0)
-        .items_center()
-        .radius(radius::ROW)
-        .fill(if on { c.accent_wash } else { rune::Color::TRANSPARENT })
-        .hover(c.hover).press(c.pressed)
-        .cursor(Cursor::Pointer)
-        .focusable(true)
-        .role("checkbox")
-        .checked(on)
-        .label(label)
-        .motion(motion::FAST)
-        .child(text(label).font(if on { ty::LABEL_STRONG } else { ty::LABEL }).color(if on { c.ink } else { c.ink_muted }))
 }
 
 fn options(s: &State, inspector: &NetInspector) -> El {

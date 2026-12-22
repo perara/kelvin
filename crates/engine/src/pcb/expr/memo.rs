@@ -67,11 +67,11 @@ pub fn courtyard_index(board: &ExprBoard) -> RTree<u32, i32> {
 
 impl ExprBoard<'_> {
     pub fn increment_time_stamp(&self) {
-        self.memo.clear();
+        self.caches.memo.clear();
     }
 
     pub fn query_courtyard_index(&self, bbox: &Box2I, mut visitor: impl FnMut(usize) -> bool) {
-        let index = self.courtyard_index.get_or_init(|| courtyard_index(self));
+        let index = self.caches.courtyard_index.get_or_init(|| courtyard_index(self));
         index.search([bbox.left(), bbox.top()], [bbox.right(), bbox.bottom()], |footprint| visitor(footprint as usize));
     }
 }

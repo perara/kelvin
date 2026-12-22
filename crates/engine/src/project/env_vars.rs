@@ -46,8 +46,9 @@ impl Environment {
     pub fn set_stock_defaults(&mut self, stock: &Path) {
         for (base_name, folder) in [("SYMBOL_DIR", "symbols"), ("FOOTPRINT_DIR", "footprints"), ("3DMODEL_DIR", "3dmodels"), ("TEMPLATE_DIR", "template"), ("DESIGN_BLOCK_DIR", "blocks")]
         {
-            let path_with_sep = format!("{}{}", stock.join(folder).to_string_lossy(), std::path::MAIN_SEPARATOR);
-            self.variables.entry(versioned_env_var_name(base_name)).or_insert(path_with_sep);
+            self.variables.entry(versioned_env_var_name(base_name)).or_insert_with(|| {
+                format!("{}{}", stock.join(folder).to_string_lossy(), std::path::MAIN_SEPARATOR)
+            });
         }
     }
 

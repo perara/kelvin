@@ -95,9 +95,13 @@ impl ShapeLineChain {
     }
 
     pub fn from_points(v: &[V2], closed: bool) -> ShapeLineChain {
+        Self::from_vertices(v.to_vec(), closed)
+    }
+
+    pub(crate) fn from_vertices(points: Vec<V2>, closed: bool) -> ShapeLineChain {
         let mut c = ShapeLineChain {
-            points: v.to_vec(),
-            shapes: PointShapes::plain(v.len()),
+            shapes: PointShapes::plain(points.len()),
+            points,
             ..ShapeLineChain::default()
         };
         c.set_closed(closed);
@@ -155,7 +159,7 @@ impl ShapeLineChain {
     ) -> Path64 {
         let orientation = self.area(false) >= 0.0;
         let shape_offset = arc_buffer.len() as isize;
-        let input = if orientation != required_orientation { self.reverse() } else { self.clone() };
+        let input = if orientation != required_orientation { &self.reverse() } else { self };
         let mut c_path = Path64::with_capacity(input.point_count() as usize);
         for i in 0..input.point_count() {
             let vertex = input.cpoint(i);
@@ -172,16 +176,17 @@ impl ShapeLineChain {
         if self.shapes.len() != self.points.len() || self.shapes.len() <= 1 {
             return;
         }
-        let mut rotations = 0;
-        while self.arc_index(0) != SHAPE_IS_PT && !self.is_arc_start(0) {
-            self.points.rotate_right(1);
-            self.shapes.rotate_right(1);
-            let r = rotations;
-            rotations += 1;
-            if r > self.shapes.len() {
-                return;
-            }
+        if self.arc_index(0) == SHAPE_IS_PT || self.is_arc_start(0) {
+            return;
         }
+        let len = self.shapes.len();
+        let start = (1..len).rev().find(|&i| {
+            let arc = self.arc_index(i);
+            arc == SHAPE_IS_PT || (arc == self.shapes[(i + 1) % len].0 && (self.is_shared_pt(i) || self.arcs[arc as usize].p0() == self.points[i]))
+        });
+        let rotations = start.map_or(2, |i| len - i);
+        self.points.rotate_right(rotations);
+        self.shapes.rotate_right(rotations);
     }
 
     pub(crate) fn merge_first_last_point_if_needed(&mut self) {

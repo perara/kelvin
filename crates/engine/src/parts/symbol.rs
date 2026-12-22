@@ -65,7 +65,7 @@ pub fn build(component: &Component, fields: &SymbolFields, notes: &mut Vec<Strin
     let class = part_class(&prefix, component, fields.category, &symbol);
     let stock = stock::symbol_for(fields.mpn);
     assign_pin_types(&mut symbol, class, &source_codes, stock.as_ref(), notes);
-    let keep_numbers = class == PartClass::Transistor || pins(&symbol).count() > 2;
+    let keep_numbers = class == PartClass::Transistor || symbol.pins().count() > 2;
     tidy_pins(&mut symbol, keep_numbers);
     if matches!(class, PartClass::Integrated | PartClass::Regulator) || prefix == "J" {
         drop_corner_mark(&mut symbol);
@@ -78,13 +78,6 @@ pub fn build(component: &Component, fields: &SymbolFields, notes: &mut Vec<Strin
     set_fields(&mut symbol, fields, &Dress { prefix: &prefix, value, keywords: &component.tags, corners, source: SOURCE });
     symbol.sort_items();
     Ok(symbol)
-}
-
-fn pins(symbol: &LibSymbol) -> impl Iterator<Item = &Pin> {
-    symbol.items.iter().filter_map(|item| match item {
-        LibItem::Pin(pin) => Some(pin),
-        _ => None,
-    })
 }
 
 fn pins_mut(symbol: &mut LibSymbol) -> impl Iterator<Item = &mut Pin> {
@@ -121,7 +114,7 @@ pub fn reference_prefix(component: &Component, category: &str) -> String {
 
 fn part_class(prefix: &str, component: &Component, category: &str, symbol: &LibSymbol) -> PartClass {
     let category = category_text(component, category);
-    let powered = pins(symbol).count() > 2 && pins(symbol).any(|pin| electrical_type(PartClass::Integrated, &pin.name, "0") == PinType::PowerIn);
+    let powered = symbol.pins().count() > 2 && symbol.pins().any(|pin| electrical_type(PartClass::Integrated, &pin.name, "0") == PinType::PowerIn);
     match prefix {
         "J" => PartClass::Passive,
         "R" | "C" | "L" | "FB" | "F" | "D" | "Y" | "SW" | "TP" | "RN" | "RV" if !(powered && prefix == "D") => PartClass::Passive,
@@ -161,8 +154,8 @@ fn stock_answer(stock: &StockSymbol, number: &str, name: &str) -> StockAnswer {
 
 fn same_pinout<'a>(symbol: &LibSymbol, stock: Option<&'a StockSymbol>, notes: &mut Vec<String>) -> Option<&'a StockSymbol> {
     let stock = stock?;
-    let total = pins(symbol).count();
-    let contradicting = pins(symbol).filter(|pin| matches!(stock_answer(stock, &pin.number, &pin.name), StockAnswer::Contradicts)).count();
+    let total = symbol.pins().count();
+    let contradicting = symbol.pins().filter(|pin| matches!(stock_answer(stock, &pin.number, &pin.name), StockAnswer::Contradicts)).count();
     if contradicting as f64 > total as f64 * MOST_DISAGREEING {
         notes.push(format!("KiCad's stock symbol {} has another pinout ({contradicting} of {total} pins differ); its pin types are not used", stock.id));
         return None;
@@ -217,9 +210,9 @@ fn direction(orientation: PinOrientation) -> V2 {
 fn tidy_pins(symbol: &mut LibSymbol, keep_numbers: bool) {
     let text_size = mils_to_iu(50.0);
     let hidden = mils_to_iu(1.0);
-    let names_hidden = pins(symbol).all(|pin| pin.name_text_size == hidden || pin.name.is_empty() || pin.name == pin.number);
-    let numbers_hidden = !keep_numbers && pins(symbol).all(|pin| pin.number_text_size == hidden);
-    let longest = pins(symbol).map(|pin| pin.number.chars().count()).max().unwrap_or(1) as i32;
+    let names_hidden = symbol.pins().all(|pin| pin.name_text_size == hidden || pin.name.is_empty() || pin.name == pin.number);
+    let numbers_hidden = !keep_numbers && symbol.pins().all(|pin| pin.number_text_size == hidden);
+    let longest = symbol.pins().map(|pin| pin.number.chars().count()).max().unwrap_or(1) as i32;
     let step = mils_to_iu(50.0);
     let needed = if numbers_hidden { 0 } else { (longest * mils_to_iu(42.0) + mils_to_iu(30.0) + step - 1) / step * step };
     for pin in pins_mut(symbol) {
@@ -323,8 +316,8 @@ fn snap(value: i32, grid: i32) -> i32 {
 }
 
 fn centre_on_grid(symbol: &mut LibSymbol, notes: &mut Vec<String>) {
-    let Some(first) = pins(symbol).next().map(|pin| pin.position) else { return };
-    let Some((low, high)) = bounds(pins(symbol).map(|pin| pin.position)) else { return };
+    let Some(first) = symbol.pins().next().map(|pin| pin.position) else { return };
+    let Some((low, high)) = bounds(symbol.pins().map(|pin| pin.position)) else { return };
     let grid = mils_to_iu(100.0);
     let centre = V2::new(low.x / 2 + high.x / 2, low.y / 2 + high.y / 2);
     let moved = first - centre;
@@ -333,7 +326,7 @@ fn centre_on_grid(symbol: &mut LibSymbol, notes: &mut Vec<String>) {
         move_item(item, delta);
     }
     let half = mils_to_iu(50.0);
-    let off = pins(symbol).filter(|pin| pin.position.x % half != 0 || pin.position.y % half != 0).count();
+    let off = symbol.pins().filter(|pin| pin.position.x % half != 0 || pin.position.y % half != 0).count();
     if off > 0 {
         notes.push(format!("{off} pins are off the 50 mil grid in the source drawing"));
     }
@@ -359,7 +352,7 @@ pub fn extent(symbol: &LibSymbol) -> (V2, V2) {
 }
 
 fn corner_places(symbol: &LibSymbol) -> Option<(V2, V2)> {
-    let vertical: Vec<V2> = pins(symbol).filter(|pin| pin.visible && matches!(pin.orientation, PinOrientation::Up | PinOrientation::Down)).map(|pin| pin.position).collect();
+    let vertical: Vec<V2> = symbol.pins().filter(|pin| pin.visible && matches!(pin.orientation, PinOrientation::Up | PinOrientation::Down)).map(|pin| pin.position).collect();
     if vertical.is_empty() {
         return None;
     }

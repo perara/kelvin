@@ -164,34 +164,31 @@ fn magnitude_to_db(magnitude: f64) -> f64 {
 
 fn traces_from_json(t: &Value, kind: &str) -> Vec<Trace> {
     let signal = t["signal"].as_str().unwrap_or_default().to_owned();
-    let numbers = |list: &Value| -> Vec<f64> { list.as_array().map(|items| items.iter().map(|v| v.as_f64().unwrap_or(f64::NAN)).collect()).unwrap_or_default() };
-    let (x, y) = (numbers(&t["x"]), numbers(&t["y"]));
+    let x = t["x"].as_array().map_or(&[][..], Vec::as_slice);
+    let y = t["y"].as_array().map_or(&[][..], Vec::as_slice);
     let phase = signal.ends_with("(phase)");
     let current = signal.starts_with("I(");
     let power = signal.starts_with("P(");
     let axis = if power { 2 } else { usize::from(phase || (kind != "AC" && current)) };
-    let labels: Vec<String> = t["run_labels"].as_array().map(|items| items.iter().map(|label| label.as_str().unwrap_or_default().to_owned()).collect()).unwrap_or_default();
-    let sweep_size = t["sweep_size"].as_u64().map_or(x.len(), |size| size as usize);
-    let sweeps: Vec<(String, Vec<f64>, Vec<f64>)> = if labels.len() > 1 && sweep_size > 0 && sweep_size * labels.len() <= x.len() {
-        labels.into_iter().enumerate().map(|(at, label)| (label, x[at * sweep_size..(at + 1) * sweep_size].to_vec(), y[at * sweep_size..(at + 1) * sweep_size].to_vec())).collect()
-    } else {
-        vec![(String::new(), x, y)]
+    let labels = t["run_labels"].as_array().map_or(&[][..], Vec::as_slice);
+    let size = t["sweep_size"].as_u64().map_or(x.len(), |size| size as usize);
+    let trace = |run: String, x: &[Value], y: &[Value]| {
+        let skip = usize::from(matches!(kind, "AC" | "SP" | "NOISE" | "FFT") && x.first().and_then(Value::as_f64) == Some(0.0));
+        let number = |v: &Value| v.as_f64().unwrap_or(f64::NAN);
+        let x = x.iter().skip(skip).map(number).collect();
+        let y = y.iter().skip(skip).map(number).map(|value| match kind {
+            "AC" | "FFT" if phase => value.to_degrees(),
+            "AC" | "FFT" => magnitude_to_db(value),
+            _ => value,
+        }).collect();
+        Trace { signal: signal.clone(), run, axis, x, y }
     };
-    sweeps
-        .into_iter()
-        .map(|(run, mut x, mut y)| {
-            if matches!(kind, "AC" | "FFT") {
-                for value in &mut y {
-                    *value = if phase { value.to_degrees() } else { magnitude_to_db(*value) };
-                }
-            }
-            if matches!(kind, "AC" | "SP" | "NOISE" | "FFT") && x.first() == Some(&0.0) {
-                x.remove(0);
-                y.remove(0);
-            }
-            Trace { signal: signal.clone(), run, axis, x, y }
-        })
-        .collect()
+    if labels.len() > 1 && size > 0 && labels.len() <= x.len().min(y.len()) / size {
+        labels.iter().zip(x.chunks_exact(size)).zip(y.chunks_exact(size))
+            .map(|((label, x), y)| trace(label.as_str().unwrap_or_default().to_owned(), x, y)).collect()
+    } else {
+        vec![trace(String::new(), x, y)]
+    }
 }
 
 fn titles(kind: &str, traces: &[Trace]) -> Titles {
@@ -695,4 +692,14 @@ mod tests {
         assert_eq!(plot::engineering(1_500_000.0), "1.5M");
         assert_eq!(plot::engineering(0.00000047), "470n");
     }
+}
+
+#[test]
+fn log_sweeps_drop_only_their_own_zero_frequency() {
+    let raw = serde_json::json!({"x":[0,1,2,3],"y":[0,10,1,100],"sweep_size":2,"run_labels":["a","b"]});
+    let traces = traces_from_json(&raw, "AC");
+    assert_eq!(traces[0].x, [1.0]);
+    assert_eq!(traces[0].y, [20.0]);
+    assert_eq!(traces[1].y, [0.0, 40.0]);
+    assert_eq!(traces_from_json(&raw, "TRAN")[0].x, [0.0, 1.0]);
 }

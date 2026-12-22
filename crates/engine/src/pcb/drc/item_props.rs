@@ -224,6 +224,6 @@ pub fn build_net_tie_cache(board: &ExprBoard, index: u32) -> NetTieCache {
 
 impl ExprBoard<'_> {
     pub fn net_tie_cache(&self, footprint: usize) -> &NetTieCache {
-        self.net_ties[footprint].get_or_init(|| build_net_tie_cache(self, footprint as u32))
+        self.caches.net_ties[footprint].get_or_init(|| build_net_tie_cache(self, footprint as u32))
     }
 }

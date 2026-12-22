@@ -402,6 +402,7 @@ impl Clipper64<'_> {
             bounds: Rect64::default(),
             path: Path64::new(),
             is_open: false,
+            index_path: false,
             pip_index: None,
         });
         idx
