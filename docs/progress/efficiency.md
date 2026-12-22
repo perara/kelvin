@@ -23,7 +23,7 @@ Base commit is b9b7ec33003e93e951a6a2c8442cb5b5a6c14a71. Numbers refer to the 72
 
 ## Follow-up
 
-The original pull request retained two complete symbol libraries in the lamp workload. The new cache compares a BLAKE3 digest of the complete file and checks that every requested name is present before reuse. On a miss Kelvin parses the entire library, verifies inheritance and projects only the symbols in use. Tables, ERC decisions and legacy formats still reload. The cache has at most 16 paths and skips files above 12 MiB or requests above 64 distinct names per library. Those are eligibility limits, not a memory cap. On glibc Linux, Kelvin also asks the allocator to return free pages once after a cached symbol check, when all temporary source buffers have been dropped.
+The original pull request retained two complete symbol libraries in the lamp workload. The new cache compares a BLAKE3 digest of the complete file and checks that every requested name is present before reuse. On a miss Kelvin parses the entire library, verifies inheritance and projects only the symbols in use. Tables, ERC decisions and legacy formats still reload. The cache has at most 16 paths and skips files above 12 MiB or requests above 64 distinct names per library. Those are eligibility limits, not a memory cap. On glibc Linux, Kelvin also asks the allocator to return free pages once after a cached symbol check, when all temporary source buffers have been dropped. One-shot `kelvin do` leaves this to process exit.
 
 The router checks a candidate's known direction and turn cost before optional nonnegative penalties. Interior cells share one tile-boundary check. Costs, tie order, budgets, checks and refusal behavior stay intact.
 

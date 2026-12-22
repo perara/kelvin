@@ -124,6 +124,13 @@ impl Engine {
         Ax { engine: self, names: self.ax_cache.0.names.get(self.revision(), || Names::build(self)) }
     }
 
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    pub fn set_short_lived(&mut self) {
+        if let Some(slots) = Arc::get_mut(&mut self.ax_cache.0) {
+            slots.symbols.short_lived = true;
+        }
+    }
+
     fn ax_cache(&self) -> &Slots {
         &self.ax_cache.0
     }

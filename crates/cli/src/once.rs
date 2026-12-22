@@ -132,6 +132,10 @@ fn once(request: &Request, code: String) -> Done {
     if let Err(message) = agent_open(&mut session, "open", json!({ "path": request.project })) {
         return Done::failed(session.access.level(), message);
     }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    if let Some(engine) = &mut session.engine {
+        engine.set_short_lived();
+    }
     let level = session.access.level();
     let mut discarded_draft = false;
     if request.discard_draft {
