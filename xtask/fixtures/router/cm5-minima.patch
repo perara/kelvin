@@ -1,0 +1,138 @@
+CM5 MINIMA REV3 · KiCad 10 demo · CERN-OHL-S-2.0 · modified 2026-12-22
+In a copy of demos/cm5_minima run git apply /path/to/cm5-minima.patch
+and kicad-cli pcb drc --refill-zones --severity-all CM5_MINIMA_3.kicad_pcb.
+J1 lands 15/16 move 0.20 mm outwards. The courtyard follows the housing
+and tabs. Confirm tab solder coverage and mounting fit before fabrication.
+USB-PD legend moves 0.20 mm to clear the mask. Benchmark input stays unchanged.
+--- a/CM5_MINIMA_3.kicad_pcb
++++ b/CM5_MINIMA_3.kicad_pcb
+@@ -2023,42 +2023,4 @@
+ 		)
+-		(fp_line
+-			(start -11.2 12.903)
+-			(end -11.2 -11.326)
+-			(stroke
+-				(width 0.1)
+-				(type solid)
+-			)
+-			(layer "F.CrtYd")
+-			(uuid "8da6b377-c49a-455a-8f5b-082ff65c86c7")
+-		)
+-		(fp_line
+-			(start 11.2 12.903)
+-			(end -11.2 12.903)
+-			(stroke
+-				(width 0.1)
+-				(type solid)
+-			)
+-			(layer "F.CrtYd")
+-			(uuid "e454df53-d1f1-4cd8-a4ef-ac2eec7c1bb0")
+-		)
+-		(fp_line
+-			(start -11.2 -11.326)
+-			(end 11.2 -11.326)
+-			(stroke
+-				(width 0.1)
+-				(type solid)
+-			)
+-			(layer "F.CrtYd")
+-			(uuid "e7520b26-3aed-4892-befa-606f7f7fbcae")
+-		)
+-		(fp_line
+-			(start 11.2 -11.326)
+-			(end 11.2 12.903)
+-			(stroke
+-				(width 0.1)
+-				(type solid)
+-			)
+-			(layer "F.CrtYd")
+-			(uuid "d2c0f834-054c-44df-827f-360345238fc1")
+-		)
++		(fp_poly (pts (xy -8.75 12.903) (xy -8.75 7.1) (xy -11.2 7.1) (xy -11.2 -11.326) (xy 9 -11.326) (xy 9 -7.5) (xy 11.2 -7.5) (xy 11.2 12.903))
++			(stroke (width 0.1) (type solid)) (fill none) (layer "F.CrtYd") (uuid "8da6b377-c49a-455a-8f5b-082ff65c86c7"))
+ 		(fp_line
+@@ -2266,3 +2228,3 @@
+ 		(pad "15" smd rect
+-			(at 9.15 4.904 270)
++			(at 9.35 4.904 270)
+ 			(size 2.1 3.1)
+@@ -2275,3 +2237,3 @@
+ 		(pad "16" smd rect
+-			(at -9.15 4.904 270)
++			(at -9.35 4.904 270)
+ 			(size 2.1 3.1)
+@@ -14253,3 +14215,3 @@
+ 		(uuid "c00975ee-1ac2-491d-9516-827fac2e7fc8")
+-		(at 81.65 47.275)
++		(at 81.65 47.475)
+ 		(descr "Generated with KiBuzzard")
+--- a/CM5IO.pretty/GLPLXSMT188S7QQYG.kicad_mod
++++ b/CM5IO.pretty/GLPLXSMT188S7QQYG.kicad_mod
+@@ -242,42 +242,4 @@
+ 	)
+-	(fp_line
+-		(start -11.2 -11.326)
+-		(end 11.2 -11.326)
+-		(stroke
+-			(width 0.1)
+-			(type solid)
+-		)
+-		(layer "F.CrtYd")
+-		(uuid "96b5ae17-15d1-49c0-9f6d-47095d8aa43a")
+-	)
+-	(fp_line
+-		(start -11.2 12.903)
+-		(end -11.2 -11.326)
+-		(stroke
+-			(width 0.1)
+-			(type solid)
+-		)
+-		(layer "F.CrtYd")
+-		(uuid "87408b3e-763a-4de5-b504-cfe4d2ddf408")
+-	)
+-	(fp_line
+-		(start 11.2 -11.326)
+-		(end 11.2 12.903)
+-		(stroke
+-			(width 0.1)
+-			(type solid)
+-		)
+-		(layer "F.CrtYd")
+-		(uuid "94cce1f3-fc1e-4a9a-a4ac-614217b9c1c9")
+-	)
+-	(fp_line
+-		(start 11.2 12.903)
+-		(end -11.2 12.903)
+-		(stroke
+-			(width 0.1)
+-			(type solid)
+-		)
+-		(layer "F.CrtYd")
+-		(uuid "ba400cef-0d75-4588-95da-cba442a3ff50")
+-	)
++	(fp_poly (pts (xy -8.75 12.903) (xy -8.75 7.1) (xy -11.2 7.1) (xy -11.2 -11.326) (xy 9 -11.326) (xy 9 -7.5) (xy 11.2 -7.5) (xy 11.2 12.903))
++		(stroke (width 0.1) (type solid)) (fill none) (layer "F.CrtYd") (uuid "96b5ae17-15d1-49c0-9f6d-47095d8aa43a"))
+ 	(fp_line
+@@ -507,3 +469,3 @@
+ 	(pad "15" smd rect
+-		(at 9.15 4.904)
++		(at 9.35 4.904)
+ 		(size 2.1 3.1)
+@@ -517,3 +479,3 @@
+ 	(pad "16" smd rect
+-		(at -9.15 4.904)
++		(at -9.35 4.904)
+ 		(size 2.1 3.1)
+--- a/CM5_MINIMA_3.kicad_pro
++++ b/CM5_MINIMA_3.kicad_pro
+@@ -61,10 +61,2 @@
+       "drc_exclusions": [
+-        [
+-          "courtyards_overlap|100221000|45955000|11659109-eea0-488c-af3a-a134aa53be7b|86b7aa3e-5fae-4956-9584-486046f4c3e7",
+-          "Intentional Overlap"
+-        ],
+-        [
+-          "courtyards_overlap|80604886|24955000|11659109-eea0-488c-af3a-a134aa53be7b|e230c5a8-92bf-4d40-a3da-f37e567e2181",
+-          "Intentional Overlap"
+-        ],
+         [

@@ -17,6 +17,8 @@ use super::pcb_route_field::{self as field, OwnEnds, Waypoint};
 use super::pcb_route_limits::{Crossing, ViaBan, apart, replaced, written};
 use super::pcb_route_plan::end_name;
 
+mod fanout;
+
 pub(super) const STOPPED: &str = "stopped";
 const END_TRIM: i64 = 400_000;
 const EXIT_PROBE: i32 = 1_000;
@@ -589,8 +591,10 @@ fn route_on(worlds: &mut Worlds, board: &Board, connection: &Connection, layers:
     let mut widest: Option<field::Neck> = None;
     let mut stuck = None;
     let (mut strict, mut rounds, mut guessed) = (false, 0, false);
+    let mut seed = if crossing.is_none() && layers.avoid_pour.is_none() { fanout::reversed(plan, &request, &mut worlds.tool) } else { None };
     loop {
-        let search = field::search(&mut worlds.tool, &request, strict, &closed, &mut stats.tiles);
+        let proposed = seed.is_some();
+        let search = seed.take().map_or_else(|| field::search(&mut worlds.tool, &request, strict, &closed, &mut stats.tiles), Ok);
         if search.as_ref().is_err_and(|blocked| !blocked.cancelled) {
             stats.lay.single_misses += 1;
         }
@@ -755,6 +759,7 @@ fn route_on(worlds: &mut Worlds, board: &Board, connection: &Connection, layers:
         if job.cancelled() {
             return Err(STOPPED.to_string());
         }
+        if proposed { continue; }
         rounds += 1;
         if found.band.is_empty() || rounds > PINCH_ROUNDS {
             strict = true;

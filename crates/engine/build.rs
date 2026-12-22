@@ -10,8 +10,16 @@ fn main() {
     println!("cargo:rustc-env=KELVIN_ENGINE_SOURCE_HASH={:016x}", source_hash(Path::new("src")));
     let font = std::fs::read_to_string("src/font/newstroke_font.txt").unwrap();
     const PAGE: usize = 64;
-    let offsets: Vec<_> = font.lines().step_by(PAGE).map(|line| line.as_ptr() as usize - font.as_ptr() as usize).collect();
+    let mut packed = Vec::new();
+    let mut offsets = vec![0];
+    let mut lines = font.lines().peekable();
+    while lines.peek().is_some() {
+        let page = lines.by_ref().take(PAGE).collect::<Vec<_>>().join("\n");
+        packed.extend(miniz_oxide::deflate::compress_to_vec(page.as_bytes(), 6));
+        offsets.push(packed.len());
+    }
     let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
+    std::fs::write(out.join("stroke.bin"), packed).unwrap();
     std::fs::write(out.join("stroke.rs"), format!("const PAGE: usize = {PAGE};\nconst GLYPHS: usize = {};\nconst PAGES: &[usize] = &{offsets:?};", font.lines().count())).unwrap();
     let Some(guard) = std::env::var_os("KELVIN_BUILD_GUARD") else { return };
     if !Path::new(&guard).exists() {

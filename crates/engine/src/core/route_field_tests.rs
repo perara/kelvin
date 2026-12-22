@@ -596,3 +596,20 @@ fn named_areas_keep_both_parents_and_recheck_swapped_temporary_tracks() {
     assert_eq!(ask(F_CU, 101_000_000, None), 900_000);
     assert_eq!(ask(B_CU, 101_000_000, None), 900_000);
 }
+
+#[test]
+fn reversed_pad_banks_keep_the_ground_pour_connected() {
+    let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../xtask/fixtures/router");
+    let dir = crate::test_ref::scratch("reversed-banks");
+    for file in ["synth_flipped_ic.kicad_pro", "synth_flipped_ic.kicad_pcb"] {
+        std::fs::copy(fixtures.join(file), dir.join(file)).unwrap();
+    }
+    let mut engine = Engine::open(&dir.join("synth_flipped_ic.kicad_pro")).unwrap();
+    let result = engine.apply_batch(&[call("board.autoroute", json!({}))]).unwrap();
+    assert_eq!(result.output[0]["routed"], 8);
+    assert_eq!(result.output[0]["board_opens"], 0);
+    engine.save().unwrap();
+    let findings = drc(&dir.join("synth_flipped_ic.kicad_pcb"));
+    assert!(findings.is_empty(), "{findings:?}");
+    let _ = std::fs::remove_dir_all(dir);
+}

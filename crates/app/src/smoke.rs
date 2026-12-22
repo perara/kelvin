@@ -110,7 +110,10 @@ fn visible(colors: u64) -> bool {
 fn colors(bytes: &[u8], width: u32, pitch: u32) -> u64 {
     let mut distinct = HashSet::new();
     for row in bytes.chunks_exact(pitch as usize) {
-        distinct.extend(row[..width as usize * 4].chunks_exact(4));
+        let (pixels, _) = row[..width as usize * 4].as_chunks::<4>();
+        for run in pixels.chunk_by(|a, b| a == b) {
+            distinct.insert(run[0]);
+        }
     }
     distinct.len() as u64
 }
@@ -221,5 +224,5 @@ fn a_frame_of_one_color_fails_the_color_count() {
     for i in 0..8 {
         pixels[4 * i] = i as u8;
     }
-    assert!(visible(colors(&pixels, 8, 256)));
+    assert_eq!(colors(&pixels, 8, 256), 8);
 }
