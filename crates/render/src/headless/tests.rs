@@ -865,3 +865,11 @@
             }
         }
     }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn simultaneous_default_draws_share_the_instance() {
+        let instance = || headless_instance(wgpu::Backends::all(), wgpu::InstanceDescriptor::new_without_display_handle().flags);
+        let other = std::thread::spawn(instance);
+        assert_eq!(instance(), other.join().unwrap());
+    }

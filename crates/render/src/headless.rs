@@ -299,8 +299,19 @@ pub fn render_timings(scene: &mut Scene, frames: &[(Camera, (u32, u32))], split:
         .collect()
 }
 
+fn headless_instance(backends: wgpu::Backends, flags: wgpu::InstanceFlags) -> wgpu::Instance {
+    let create = || wgpu::Instance::new(wgpu::InstanceDescriptor { backends, flags, ..wgpu::InstanceDescriptor::new_without_display_handle() });
+    #[cfg(target_os = "linux")]
+    if flags == wgpu::InstanceDescriptor::new_without_display_handle().flags && backends == wgpu::Backends::all() {
+        // Keep the Vulkan loader alive across overlapping draws. Devices and queues stay independent.
+        static INSTANCE: std::sync::OnceLock<wgpu::Instance> = std::sync::OnceLock::new();
+        return INSTANCE.get_or_init(create).clone();
+    }
+    create()
+}
+
 pub fn adapter_names() -> Vec<String> {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends: wgpu::Backends::all(), ..wgpu::InstanceDescriptor::new_without_display_handle() });
+    let instance = headless_instance(wgpu::Backends::all(), wgpu::InstanceDescriptor::new_without_display_handle().flags);
     let mut names: Vec<String> = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()))
         .into_iter()
         .map(|adapter| adapter.get_info())
@@ -343,7 +354,7 @@ fn request_headless_device() -> Result<(wgpu::Device, wgpu::Queue), String> {
 
 fn request_device_flagged(flags: wgpu::InstanceFlags) -> Result<(wgpu::Device, wgpu::Queue), String> {
     let backends = if cfg!(target_os = "windows") { wgpu::Backends::DX12 } else { wgpu::Backends::all() };
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, flags, ..wgpu::InstanceDescriptor::new_without_display_handle() });
+    let instance = headless_instance(backends, flags);
     let candidates = adapters(&instance, backends);
     if candidates.is_empty() {
         return Err("no GPU adapter".to_owned());
