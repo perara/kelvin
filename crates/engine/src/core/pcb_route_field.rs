@@ -282,7 +282,9 @@ impl Blocked {
     }
 }
 
+// Millions of cells per search. Fields are read by value, including the unaligned ones.
 #[derive(Clone, Copy)]
+#[repr(C, packed)]
 struct Cell {
     slack: i32,
     cost: u32,

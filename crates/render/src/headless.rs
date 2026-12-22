@@ -310,7 +310,13 @@ fn headless_instance(backends: wgpu::Backends, flags: wgpu::InstanceFlags) -> wg
     create()
 }
 
+// NVIDIA's Linux driver can crash when two threads enumerate the same Vulkan instance.
+#[cfg(target_os = "linux")]
+static ADAPTER_DISCOVERY: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 pub fn adapter_names() -> Vec<String> {
+    #[cfg(target_os = "linux")]
+    let _guard = ADAPTER_DISCOVERY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let instance = headless_instance(wgpu::Backends::all(), wgpu::InstanceDescriptor::new_without_display_handle().flags);
     let mut names: Vec<String> = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()))
         .into_iter()
@@ -328,6 +334,8 @@ fn request_adapter(instance: &wgpu::Instance, power_preference: wgpu::PowerPrefe
 }
 
 fn adapters(instance: &wgpu::Instance, backends: wgpu::Backends) -> Vec<wgpu::Adapter> {
+    #[cfg(target_os = "linux")]
+    let _guard = ADAPTER_DISCOVERY.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some(name) = std::env::var("WGPU_ADAPTER_NAME").ok().map(|n| n.to_lowercase()) {
         let adapter = pollster::block_on(instance.enumerate_adapters(backends)).into_iter().find(|a| a.get_info().name.to_lowercase().contains(&name));
         return vec![adapter.unwrap_or_else(|| panic!("no GPU adapter matches WGPU_ADAPTER_NAME={name}"))];

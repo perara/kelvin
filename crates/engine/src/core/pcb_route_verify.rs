@@ -32,7 +32,7 @@ use crate::pcb::shared::Shared;
 use crate::pcb::text_vars;
 use crate::pcb::track::BoardTrack;
 use crate::pcb::zone::{TeardropType, Zone};
-use crate::pcb::zone_fill::fill_board_zones_subset_with_progress;
+use crate::pcb::zone_fill::{Memo, fill_subset};
 use crate::project::project_file::ProjectFile;
 
 use super::pcb_route_check::Joins;
@@ -198,9 +198,9 @@ fn first_prefix(len: usize, mut broken: impl FnMut(usize) -> bool) -> usize {
     first
 }
 
-fn missing_connections(file: &Path, mut board: Board, zones: &[u32], project: Option<&ProjectFile>, rules: Option<&RulesText>, job: &Job) -> (BTreeMap<i32, usize>, Board) {
+fn missing_connections(file: &Path, mut board: Board, zones: &[u32], project: Option<&ProjectFile>, rules: Option<&RulesText>, job: &Job, memo: Option<&Arc<Memo>>) -> (BTreeMap<i32, usize>, Board) {
     let (text, name) = rules.map_or((None, ""), |rules| (rules.text.as_deref(), rules.name.as_str()));
-    fill_board_zones_subset_with_progress(&mut board, file, project, zones, &job.reporter_until(Stop::Finish), text, name);
+    fill_subset(&mut board, file, project, zones, &job.reporter_until(Stop::Finish), text, name, memo);
     let mut missing = BTreeMap::new();
     if job.stop() != Stop::Run {
         return (missing, board);
@@ -347,6 +347,8 @@ impl<'a> After<'a> {
 
 #[derive(Default, Serialize)]
 pub(super) struct VerifyTiming {
+    #[serde(skip)]
+    memo: Option<Arc<Memo>>,
     calls: usize,
     refills: usize,
     bisections: usize,
@@ -367,7 +369,11 @@ pub(super) struct VerifyTiming {
 impl VerifyTiming {
     fn refill(&mut self, file: &Path, board: Board, zones: &[u32], inputs: &RouterInputs, job:&Job) -> (BTreeMap<i32,usize>,Board) {
         let start = Instant::now();
-        let result = missing_connections(file,board,zones,inputs.project_file(),inputs.rules(),job);
+        // Keep repeated plane checks local to this route, even in long-lived sessions.
+        if !zones.is_empty() && self.memo.is_none() {
+            self.memo = Some(Arc::new(Memo::new(16 << 20, crate::geom::memo::DEFAULT_MIN_VERTICES)));
+        }
+        let result = missing_connections(file, board, zones, inputs.project_file(), inputs.rules(), job, self.memo.as_ref());
         if !zones.is_empty() {
             self.refills += 1;
             self.refill_s += start.elapsed().as_secs_f64();
@@ -695,9 +701,17 @@ fn breaches_of(plan: &Plan, base_board: &Board, inputs: &RouterInputs, log: &[En
     if job.stop() != Stop::Run {
         return Some(Vec::new());
     }
+    // A checkpoint already measured this exact prefix. Keep the result only while the copper agrees.
+    let common = log.iter().zip(&fills.cut_log).take_while(|(a, b)| a == b).count();
+    if common < log.len() {
+        fills.prefix_cuts.retain(|len, _| *len <= common);
+        fills.cut_log.truncate(common);
+        fills.cut_log.extend_from_slice(&log[common..]);
+    }
+    fills.prefix_cuts.insert(log.len(), poured.cut.iter().map(|&(net, _)| net).collect());
     if poured.cut.is_empty() {
         let geometry = plan.dfm.then(|| (poured.filled.tracks.clone(), poured.filled.zones.clone()));
-        let repair = (plan.repair.is_some() && plan.full_check).then(|| poured.filled.clone());
+        let repair = plan.full_check.then(|| poured.filled.clone());
         let found = fill_breaches(plan, base_board, inputs, log, fills, job, poured.filled, &poured.zones, locate);
         if found.as_ref().is_some_and(Vec::is_empty) && !job.cancelled() {
             fills.dfm_fill = geometry;
@@ -714,10 +728,6 @@ fn breaches_of(plan: &Plan, base_board: &Board, inputs: &RouterInputs, log: &[En
     if !locate {
         return None;
     }
-    let common = log.iter().zip(&fills.cut_log).take_while(|(a, b)| a == b).count();
-    fills.prefix_cuts.retain(|len, _| *len <= common);
-    fills.cut_log.truncate(common);
-    fills.cut_log.extend_from_slice(&log[common..]);
     Some(poured
         .cut
         .into_iter()
@@ -963,7 +973,7 @@ mod tests {
         engine.apply_batch(&[call("drc_rules.set", json!({"text": "(version 1)\n(rule \"wide\" (constraint clearance (min 5mm)))\n"}))]).unwrap();
         let file = engine.design().file(DocId::Board).to_path_buf();
         let rules = engine.design().rules_source().to_owned();
-        let (missing, _) = missing_connections(&file, engine.design().pcb().clone(), &[0], None, Some(&rules), &Job::default());
+        let (missing, _) = missing_connections(&file, engine.design().pcb().clone(), &[0], None, Some(&rules), &Job::default(), None);
         let gnd = engine.design().pcb().nets.iter().position(|net| net == "GND").unwrap() as i32;
         assert!(missing.get(&gnd).copied().unwrap_or(0) >= 1, "GND still connects around the track: {missing:?}");
     }

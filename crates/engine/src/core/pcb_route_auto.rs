@@ -576,13 +576,19 @@ pub(super) fn lay(plan: &Plan, base_board: &Board, inputs: &RouterInputs, tool: 
     let cancelled = || job.cancelled();
     let mut check = |log: &[Entry]| if !plan.second_pass { checkpoints.consider(plan, base_board, inputs, log, job) };
 
-    let (tool, world_board) = match tool {
-        Some(tool) => (tool, base_board.clone()),
-        None => {
-            let board = plan.world_board(base_board);
-            let mut tool = inputs.build(&board)?;
+    let world_board = if tool.is_some() { base_board.clone() } else { plan.world_board(base_board) };
+    let tool = match (tool, &before) {
+        (_, Some(laid)) => {
+            let board = super::pcb_route_verify::board_with(&world_board, &laid.log);
+            let mut tool = inputs.build(&board).map_err(|error| CommandError::Refused(error.to_string()))?;
             tool.use_command_settings();
-            (tool, board)
+            tool
+        }
+        (Some(tool), None) => tool,
+        (None, None) => {
+            let mut tool = inputs.build(&world_board)?;
+            tool.use_command_settings();
+            tool
         }
     };
     let mut main = Worlds::new(tool, inputs, world_board, job);
@@ -596,7 +602,8 @@ pub(super) fn lay(plan: &Plan, base_board: &Board, inputs: &RouterInputs, tool: 
     let mut stages: BTreeMap<usize, Vec<String>> = BTreeMap::new();
     if let Some(before) = before {
         (log, failed, spent, stages, necks, field_stats) = (before.log, before.failed, before.spent, before.stages, before.necks, before.field);
-        main.reset(log.iter().flat_map(|entry| entry.changes.clone()).collect()).map_err(CommandError::Refused)?;
+        main.kept = log.iter().flat_map(|entry| entry.changes.iter().cloned()).collect();
+        main.rebuilt = true;
     }
 
     let mut done: BTreeSet<usize> = log.iter().flat_map(|entry| entry.of.iter().copied()).chain(failed.keys().copied()).collect();

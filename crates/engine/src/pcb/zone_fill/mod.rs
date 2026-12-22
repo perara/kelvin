@@ -117,7 +117,16 @@ pub fn fill_board_zones_subset(board: &mut Board, path: &Path, zones: &[u32]) ->
 }
 
 pub fn fill_board_zones_subset_with_progress(board: &mut Board, path: &Path, project: Option<&ProjectFile>, zones: &[u32], progress: &ProgressReporter, rules_text: Option<&str>, rules_name: &str) -> FillReport {
-    with_rules_texts(board, path, project, rules_text, rules_name, |board, rules| fill(board, &FillRules { progress: Some(progress), ..*rules }, zones))
+    fill_subset(board, path, project, zones, progress, rules_text, rules_name, None)
+}
+
+pub(crate) fn fill_subset(board: &mut Board, path: &Path, project: Option<&ProjectFile>, zones: &[u32], progress: &ProgressReporter, rules_text: Option<&str>, rules_name: &str, memo: Option<&Arc<Memo>>) -> FillReport {
+    with_rules_texts(board, path, project, rules_text, rules_name, |board, rules| {
+        if let Some(local) = memo {
+            board.zone_triangulations.fill_memo = Arc::downgrade(local);
+        }
+        fill(board, &FillRules { progress: Some(progress), memo: memo.map(Arc::as_ref).or(rules.memo), ..*rules }, zones)
+    })
 }
 
 pub fn fill_zones_with_project(board: &mut Board, path: &Path, project: &ProjectFile) -> FillReport {

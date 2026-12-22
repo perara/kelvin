@@ -184,7 +184,7 @@ pub(crate) fn agent_call(session: &mut Session, tool: &str, mut args: Value) -> 
         args["author"] = Value::String(codemode::agent_name());
     }
     session.admit(tool, &mut args)?;
-    ax::call(session.engine.as_mut(), &mut session.views, if tool == "search" { session.docs.get_or_init(codemode::docs) } else { &[] }, tool, args, session.syntax).map(output_of)
+    ax::call(session.engine.as_mut(), &mut session.views, if tool == "search" { ax::shell::search_docs(args.get("query"), &session.docs) } else { &[] }, tool, args, session.syntax).map(output_of)
 }
 
 pub(crate) fn agent_open(session: &mut Session, _: &str, mut args: Value) -> Result<ToolOutput, String> {
@@ -581,6 +581,17 @@ fn route_step(session: &mut Session, tool: &str, args: Value) -> Result<ToolOutp
 mod tests {
     use kelvin_ax::access::Level;
     use serde_json::{Value, json};
+
+    #[test]
+    fn guides_do_not_load_the_command_catalogue() {
+        let mut session = super::Session::new(None);
+        for query in ["guide:routing", "kelvin-route.md"] {
+            super::agent_call(&mut session, "search", json!({ "query": query })).unwrap();
+            assert!(session.docs.get().is_none());
+        }
+        super::agent_call(&mut session, "search", json!({ "query": "board" })).unwrap();
+        assert!(session.docs.get().is_some());
+    }
 
     #[test]
     fn the_agent_tool_list_is_ten_tools_within_6000_bytes() {

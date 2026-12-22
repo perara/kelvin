@@ -16,7 +16,8 @@ use crate::router::router_tool::FieldProbe;
 
 use super::{CAP, CELLS};
 
-const BUDGET: usize = 256 << 20;
+// Reserve memory for the live search. Evicted rasters can always be stamped again.
+const BUDGET: usize = 16 << 20;
 const NEAR: i32 = 6_400_000;
 
 fn shape_of(item: &BoardTrack, hasher: &mut DefaultHasher) {
