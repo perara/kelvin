@@ -50,17 +50,16 @@ fn board_outline(arguments: &Arguments) -> Option<ShapePolySet> {
 }
 
 fn with_zone(board: &Board, zone: Zone) -> (Board, usize) {
+    let old = &board.zones;
+    let index = old.iter().position(|candidate| candidate.uuid == zone.uuid).unwrap_or(old.len());
+    let mut zones = Vec::with_capacity(old.len().max(index + 1));
+    zones.extend_from_slice(&old[..index]);
+    zones.push(zone);
+    if index < old.len() {
+        zones.extend_from_slice(&old[index + 1..]);
+    }
     let mut board = board.clone();
-    let index = match board.zones.iter().position(|candidate| candidate.uuid == zone.uuid) {
-        Some(index) => {
-            board.zones[index] = zone;
-            index
-        }
-        None => {
-            board.zones.push(zone);
-            board.zones.len() - 1
-        }
-    };
+    board.zones = zones.into();
     (board, index)
 }
 
@@ -179,4 +178,20 @@ fn rules_answer(engine: &Engine, board: &Board, zone: Zone, name: &str, argument
             json!({ "same_net": same.iter().map(uuid).collect::<Vec<_>>(), "other_net": other.iter().map(uuid).collect::<Vec<_>>() })
         }
     })
+}
+
+#[test]
+fn zone_query_replaces_in_place_or_appends_without_changing_source() {
+    let mut board = Board::default();
+    board.zones.extend([Zone::new(), Zone::new(), Zone::new()]);
+    let mut replacement = board.zones[1].clone();
+    replacement.name = "query".into();
+    let (edited, index) = with_zone(&board, replacement);
+    assert_eq!((index, edited.zones.len()), (1, 3));
+    assert_eq!(edited.zones[1].name, "query");
+    assert_eq!(edited.zones[2].uuid, board.zones[2].uuid);
+    let (added, index) = with_zone(&board, Zone::new());
+    assert_eq!((index, added.zones.len()), (3, 4));
+    assert_eq!(board.zones.len(), 3);
+    assert!(board.zones[1].name.is_empty());
 }

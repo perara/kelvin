@@ -196,12 +196,12 @@ impl Penalty<'_> {
         if new == 0 || self.map.reference(from, at) == new { Some(0) } else { self.cost }
     }
 
-    pub(in crate::core) fn step(&self, layer: PcbLayerId, from: V2, to: V2) -> Option<u32> {
+    pub(in crate::core) fn step(&self, layer: PcbLayerId, from: V2, to: V2, reference: &mut Option<i32>) -> Option<u32> {
         if self.blocked(layer, to) { return None; }
         if from.x.div_euclid(CELL) == to.x.div_euclid(CELL) && from.y.div_euclid(CELL) == to.y.div_euclid(CELL) {
             return Some(0);
         }
-        if self.map.reference(layer, from) == self.map.reference(layer, to) { Some(0) } else { self.cost }
+        if *reference.get_or_insert_with(|| self.map.reference(layer, from)) == self.map.reference(layer, to) { Some(0) } else { self.cost }
     }
 }
 

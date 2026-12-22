@@ -116,7 +116,7 @@ fn teardrop_type_from_proto(value: bt::ZoneTeardropType) -> TeardropType {
 }
 
 fn pack_outline(chains: &[LineChain]) -> ct::PolySet {
-    pack_poly_set(&if chains.is_empty() { Vec::new() } else { vec![chains.to_vec()] })
+    pack_polygons(std::iter::once(chains))
 }
 
 fn unpack_outline(poly: &ct::PolySet) -> Result<Vec<LineChain>, OutOfRange> {
@@ -189,8 +189,8 @@ pub fn pack_zone(ctx: &BoardCtx, zone: &Zone, footprint: Option<Kiid>) -> bt::Zo
         .seq()
         .into_iter()
         .map(|layer| {
-            let outlines = zone.fills.get(&layer).map_or(Vec::new(), |fill| fill.outlines.iter().map(|chain| vec![chain.clone()]).collect());
-            bt::ZoneFilledPolygons { layer: layer_to_proto(layer), shapes: Some(pack_poly_set(&outlines)) }
+            let outlines = zone.fills.get(&layer).into_iter().flat_map(|fill| &fill.outlines);
+            bt::ZoneFilledPolygons { layer: layer_to_proto(layer), shapes: Some(pack_polygons(outlines.map(std::slice::from_ref))) }
         })
         .collect();
     bt::Zone {
@@ -229,7 +229,7 @@ pub fn unpack_zone(msg: &bt::Zone, in_footprint: bool, nets: &mut Nets) -> Resul
     if msg.r#type() == bt::ZoneType::ZtRuleArea {
         zone.is_rule_area = true;
     }
-    zone.outline = unpack_outline(&msg.outline.clone().unwrap_or_default())?;
+    zone.outline = unpack_outline(msg.outline.as_ref().unwrap_or(&ct::PolySet::default()))?;
     if zone.outline.is_empty() {
         return Ok(None);
     }
@@ -283,7 +283,7 @@ pub fn unpack_zone(msg: &bt::Zone, in_footprint: bool, nets: &mut Nets) -> Resul
     if msg.filled {
         zone.is_filled = true;
         for fill in &msg.filled_polygons {
-            let outlines: Vec<LineChain> = unpack_poly_set(&fill.shapes.clone().unwrap_or_default())?.into_iter().flatten().collect();
+            let outlines: Vec<LineChain> = unpack_poly_set(fill.shapes.as_ref().unwrap_or(&ct::PolySet::default()))?.into_iter().flatten().collect();
             if !outlines.is_empty() {
                 zone.fills.insert(layer_from_proto(fill.layer), ZoneFill { outlines, ..ZoneFill::default() });
             }

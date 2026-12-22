@@ -130,8 +130,16 @@ pub fn class_of(kind: Kind) -> Option<&'static Class> {
     class_by_name(class_name(kind))
 }
 
+fn descriptors(kind: Kind) -> &'static [Listed] {
+    use std::sync::OnceLock;
+    static ORDERED: [OnceLock<Vec<Listed>>; tables::ALL.len()] = [const { OnceLock::new() }; tables::ALL.len()];
+    let name = class_name(kind);
+    let Some(i) = tables::ALL.iter().position(|class| class.name == name) else { return &[] };
+    ORDERED[i].get_or_init(|| core::listed_properties(tables::ALL[i]))
+}
+
 pub fn properties(kind: Kind) -> Vec<Listed> {
-    class_of(kind).map(core::listed_properties).unwrap_or_default()
+    descriptors(kind).to_vec()
 }
 
 pub fn groups(kind: Kind) -> Vec<&'static str> {
@@ -139,16 +147,16 @@ pub fn groups(kind: Kind) -> Vec<&'static str> {
 }
 
 pub fn find(kind: Kind, name: &str) -> Option<Listed> {
-    properties(kind).into_iter().find(|listed| listed.prop.name.eq_ignore_ascii_case(name))
+    descriptors(kind).iter().copied().find(|listed| listed.prop.name.eq_ignore_ascii_case(name))
 }
 
 pub fn available(cx: &Cx, item: &ItemRef) -> Vec<Listed> {
     let Some(class) = class_of(item.kind()) else { return Vec::new() };
-    properties(item.kind()).into_iter().filter(|listed| core::is_available(class, listed, cx, item)).collect()
+    descriptors(item.kind()).iter().copied().filter(|listed| core::is_available(class, listed, cx, item)).collect()
 }
 
 pub fn named(kind: Kind, name: &str) -> Vec<Listed> {
-    properties(kind).into_iter().filter(|l| l.prop.name.eq_ignore_ascii_case(name)).collect()
+    descriptors(kind).iter().copied().filter(|l| l.prop.name.eq_ignore_ascii_case(name)).collect()
 }
 
 pub fn find_for(cx: &Cx, item: &ItemRef, name: &str) -> Option<Listed> {

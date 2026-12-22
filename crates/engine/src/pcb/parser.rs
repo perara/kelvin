@@ -82,8 +82,8 @@ pub struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     pub fn new(source: &'a str) -> Parser<'a> {
-        let mut layer_indices = HashMap::new();
-        let mut layer_masks = HashMap::new();
+        let mut layer_indices = HashMap::with_capacity(PCB_LAYER_ID_COUNT as usize);
+        let mut layer_masks = HashMap::with_capacity(PCB_LAYER_ID_COUNT as usize + 23);
         for id in 0..PCB_LAYER_ID_COUNT {
             let layer = PcbLayerId(id);
             layer_indices.insert(layer.name(), layer);
@@ -153,7 +153,7 @@ impl<'a> Parser<'a> {
         let mut level = 0;
         loop {
             match self.next()? {
-                Tok::Eof => return Ok(()),
+                Tok::Eof => return Err(self.lx.expecting(")")),
                 Tok::Left => level -= 1,
                 Tok::Right => {
                     level += 1;
@@ -397,5 +397,16 @@ impl<'a> Parser<'a> {
 
     pub fn max_error(&self) -> i32 {
         self.board.as_ref().map(|b| b.design.max_error).unwrap_or(super::shape::ARC_HIGH_DEF)
+    }
+}
+
+#[test]
+fn skipped_lists_require_a_matching_close() {
+    let mut parser = Parser::new("(nested 1)) tail");
+    parser.skip_current().unwrap();
+    parser.next().unwrap();
+    assert!(parser.is("tail"));
+    for text in ["", "(nested 1)", "(nested"] {
+        assert!(Parser::new(text).skip_current().is_err());
     }
 }

@@ -92,35 +92,9 @@ fn insertion_sort<T>(v: &mut [T], first: usize, last: usize, less: &impl Fn(&T, 
     }
 }
 
-fn med3<T>(v: &mut [T], first: usize, mid: usize, last: usize, less: &impl Fn(&T, &T) -> bool) {
-    if less(&v[mid], &v[first]) {
-        v.swap(mid, first);
-    }
-    if less(&v[last], &v[mid]) {
-        v.swap(last, mid);
-        if less(&v[mid], &v[first]) {
-            v.swap(mid, first);
-        }
-    }
-}
-
-fn guess_median<T>(v: &mut [T], first: usize, mid: usize, last: usize, less: &impl Fn(&T, &T) -> bool) {
-    let count = last - first;
-    if 40 < count {
-        let step = (count + 1) >> 3;
-        let two_step = step << 1;
-        med3(v, first, first + step, first + two_step, less);
-        med3(v, mid - step, mid, mid + step, less);
-        med3(v, last - two_step, last - step, last, less);
-        med3(v, first + step, mid, last - step, less);
-    } else {
-        med3(v, first, mid, last, less);
-    }
-}
-
 fn partition_by_median_guess<T>(v: &mut [T], first: usize, last: usize, less: &impl Fn(&T, &T) -> bool) -> (usize, usize) {
     let mid = first + ((last - first) >> 1);
-    guess_median(v, first, mid, last - 1, less);
+    crate::geom::stl_sort::guess_median(v, first, mid, last - 1, &mut &*less);
     let mut pfirst = mid;
     let mut plast = pfirst + 1;
     while first < pfirst && !less(&v[pfirst - 1], &v[pfirst]) && !less(&v[pfirst], &v[pfirst - 1]) {

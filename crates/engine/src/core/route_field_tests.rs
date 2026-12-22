@@ -154,7 +154,7 @@ fn a_stamp_holds_the_distance_to_a_polygon_inside_its_clearance() {
     let pad = ShapeSimple::from_line_chain(&ShapeLineChain::from_points(&corners, true));
     let reach = 200_000;
     let mut cells = vec![i32::MAX; 32 * 32];
-    stamp(&mut cells, V2::new(0, 0), 50_000, &ShapeRef::Simple(&pad), reach);
+    stamp(&mut cells, V2::new(0, 0), 50_000, &ShapeRef::Simple(&pad), reach, false);
     let slack = |x: usize, y: usize| cells[y * 32 + x];
     assert!((slack(9, 9) - 12_132).abs() <= 1, "50 um outside the clearance: {}", slack(9, 9));
     assert!((slack(10, 10) + 58_579).abs() <= 1, "inside the clearance: {}", slack(10, 10));
@@ -192,7 +192,7 @@ fn the_field_and_the_router_agree_at_every_cell() {
             let corner = V2::new(tx * TILE * pitch, ty * TILE * pitch);
             let mut cells = vec![CAP; (TILE * TILE) as usize];
             tool.visit_obstacles(net, None, None, FieldProbe::Track { layer, width }, V2::new(corner.x + half, corner.y + half), radius, &mut |shape, reach, _| {
-                stamp(&mut cells, corner, pitch, &shape, reach);
+                stamp(&mut cells, corner, pitch, &shape, reach, false);
             });
             for iy in 0..TILE {
                 for ix in 0..TILE {
@@ -376,7 +376,7 @@ fn a_via_probe_sees_the_wide_back_side_of_a_via_with_one_size_per_layer() {
     let corner = V2::new(at.x - TILE / 2 * pitch, at.y - TILE / 2 * pitch);
     let mut cells = vec![CAP; (TILE * TILE) as usize];
     tool.visit_obstacles(net, None, None, FieldProbe::Via { diameter, drill: 300_000 }, at, 3_000_000, &mut |shape, reach, _| {
-        stamp(&mut cells, corner, pitch, &shape, reach);
+        stamp(&mut cells, corner, pitch, &shape, reach, false);
     });
     assert!(cells[(TILE / 2 * TILE + TILE / 2) as usize] < 0, "a 0.6 mm via 1.5 mm from a 3 mm annulus overlaps it");
 }

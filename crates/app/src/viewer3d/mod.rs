@@ -46,7 +46,7 @@ use kelvin_engine::pcb::net_settings::NetSettings;
 use kelvin_engine::pcb::track::BoardTrack;
 use kelvin_engine::pcb::model3d::viewer::board_adapter::{BoardAdapter, DEFAULT_BACKGROUND_BOT, DEFAULT_BACKGROUND_TOP, RANGE_SCALE_3D};
 use kelvin_engine::project::project_file::ProjectFile;
-use kelvin_engine::settings::color_settings::{ColorSettings, create_builtin_color_settings};
+use kelvin_engine::settings::color_settings::{ColorSettings, builtin_default};
 use kelvin_engine::settings::eda_3d_viewer_settings::Eda3dViewerSettings;
 use kelvin_render::model3d::camera::{CameraInterpolation, ProjectionType, TrackBall, View3dType};
 use kelvin_render::model3d::glm::{self, Vec3};
@@ -171,7 +171,7 @@ impl Default for Viewer3d {
             model_cache: None,
             cfg: viewer_settings(),
             gizmo: SpheresGizmo::default(),
-            color_settings: create_builtin_color_settings().remove(0).values,
+            color_settings: builtin_default().values,
             settings_loaded: false,
             preset_name: rune::TextEdit::new(""),
             presets_open: false,

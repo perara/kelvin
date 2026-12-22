@@ -144,19 +144,20 @@ pub fn verify_zip(board: &Board, path: &Path, expected: &Value, zip_hash: &str) 
     if bytes.len() as u64 > LIMIT {
         return Err(FabError::Invalid("fabrication ZIP exceeds 128 MiB".into()));
     }
-    let entries = crate::gerber::ZipEntry::fabrication(&bytes).map_err(|error| FabError::Invalid(error.to_string()))?;
+    let entries = crate::gerber::ZipEntry::fabrication(&bytes, |data| {
+        let header = String::from_utf8_lossy(&data[..data.len().min(8192)]);
+        (digest(data), preflight::file_function(&header).to_string())
+    }).map_err(|error| FabError::Invalid(error.to_string()))?;
     if expected.as_object().map(|files| files.len()) != Some(entries.len()) {
         return Err(FabError::Invalid("ZIP file count differs from the export".into()));
     }
     let mut copper = Vec::new();
-    for entry in entries {
-        if expected.get(&entry.name).and_then(Value::as_str) != Some(digest(&entry.data).as_str()) {
-            return Err(FabError::Invalid(format!("{} in the ZIP differs from the export", entry.name)));
+    for (name, (hash, function)) in entries {
+        if expected.get(&name).and_then(Value::as_str) != Some(hash.as_str()) {
+            return Err(FabError::Invalid(format!("{name} in the ZIP differs from the export")));
         }
-        let header = String::from_utf8_lossy(&entry.data[..entry.data.len().min(8192)]);
-        let function = preflight::file_function(&header);
         if function.starts_with("Copper,") {
-            copper.push(function.to_string());
+            copper.push(function);
         }
     }
     let mut wanted: Vec<_> = board.enabled_layers.cu_stack().into_iter().map(|layer| {
@@ -215,10 +216,17 @@ pub fn build(options: &Options) -> Result<Bundle, FabError> {
 
     let produced = preflight::read(&files);
     let mut checks = board_checks(house, &board);
+    let mut buffer = [0u8; 16 * 1024];
     let folder_matches = files.iter().all(|(name, bytes)| {
         use std::io::Read;
-        let mut written = Vec::new();
-        fs::File::open(gerber_directory.join(name)).and_then(|file| file.take(bytes.len() as u64 + 1).read_to_end(&mut written)).is_ok() && &written == bytes
+        let Ok(mut file) = fs::File::open(gerber_directory.join(name)) else { return false };
+        for chunk in bytes.chunks(buffer.len()) {
+            let block = &mut buffer[..chunk.len()];
+            if file.read_exact(block).is_err() || block != chunk {
+                return false;
+            }
+        }
+        matches!(file.read(&mut buffer[..1]), Ok(0))
     });
     checks.push(Check::new(if folder_matches { Level::Pass } else { Level::Fail }, "Gerber folder", if folder_matches { "Exported files match" } else { "Exported files changed on disk" }));
     checks.push(Check::new(Level::Pass, "Fabrication ZIP", "All archived files match the export"));

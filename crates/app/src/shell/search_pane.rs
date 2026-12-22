@@ -11,11 +11,11 @@ use kelvin_engine::settings::app_settings_params::AppSettingsParams;
 use rune_kit::TextInput;
 use serde_json::{Value, json};
 
-use super::chrome::{Cut, Weight, button, face, panel};
+use super::chrome::{Cut, Weight, button, chip, face, panel};
 use super::keymap::Action;
 use super::{State, View};
 use crate::theme::Colors;
-use crate::theme::{motion, radius, space, text as ty};
+use crate::theme::{radius, space, text as ty};
 
 const ROW_H: f32 = space::ROW_H;
 const FIELD: &str = "search-pane-text";
@@ -402,23 +402,6 @@ fn line_key(s: &State, position: usize) -> Cow<'_, str> {
     Cow::Owned(format!("search-pane-row-{position}-{}", s.search_pane.as_ref().map_or(0, |pane| pane.rows.len())))
 }
 
-fn chip(key: String, label: &'static str, on: bool, c: &Colors) -> El {
-    row().key(key)
-        .h(24.0)
-        .px(8.0)
-        .items_center()
-        .radius(radius::ROW)
-        .fill(if on { c.accent_wash } else { rune::Color::TRANSPARENT })
-        .hover(c.hover).press(c.pressed)
-        .cursor(Cursor::Pointer)
-        .focusable(true)
-        .role("checkbox")
-        .checked(on)
-        .label(label)
-        .motion(motion::FAST)
-        .child(text(label).font(if on { ty::LABEL_STRONG } else { ty::LABEL }).color(if on { c.ink } else { c.ink_muted }))
-}
-
 fn tabs(s: &State, pane: &SearchPane) -> El {
     let c = &s.theme.c;
     let mut line = row().min_h(28.0).px(8.0).gap(4.0).items_center().flex_wrap();
@@ -452,14 +435,14 @@ fn options(s: &State, pane: &SearchPane) -> El {
         .items_center()
         .flex_wrap()
         .child(field)
-        .child(chip("search-pane-zoom".into(), "Zoom to Selection", params.search_pane_selection_zoom == ZOOM_ZOOM, c).on_press(|s: &mut State| set_zoom(s, ZOOM_ZOOM)))
-        .child(chip("search-pane-pan".into(), "Pan to Selection", params.search_pane_selection_zoom == ZOOM_PAN, c).on_press(|s: &mut State| set_zoom(s, ZOOM_PAN)))
-        .child(chip("search-pane-hidden".into(), "Hidden Fields", params.search_pane_search_hidden_fields, c).on_press(|s: &mut State| {
+        .child(chip("search-pane-zoom", "Zoom to Selection", params.search_pane_selection_zoom == ZOOM_ZOOM, c).on_press(|s: &mut State| set_zoom(s, ZOOM_ZOOM)))
+        .child(chip("search-pane-pan", "Pan to Selection", params.search_pane_selection_zoom == ZOOM_PAN, c).on_press(|s: &mut State| set_zoom(s, ZOOM_PAN)))
+        .child(chip("search-pane-hidden", "Hidden Fields", params.search_pane_search_hidden_fields, c).on_press(|s: &mut State| {
             let params = params_mut(s);
             params.search_pane_search_hidden_fields = !params.search_pane_search_hidden_fields;
             refresh(s);
         }))
-        .child(chip("search-pane-metadata".into(), "Metadata", params.search_pane_search_metadata, c).on_press(|s: &mut State| {
+        .child(chip("search-pane-metadata", "Metadata", params.search_pane_search_metadata, c).on_press(|s: &mut State| {
             let params = params_mut(s);
             params.search_pane_search_metadata = !params.search_pane_search_metadata;
             refresh(s);

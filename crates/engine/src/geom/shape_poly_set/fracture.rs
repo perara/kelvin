@@ -204,7 +204,7 @@ impl ShapePolySet {
     }
 
     pub fn rebuild_holes_from_contours(&mut self) {
-        let mut contours: Vec<ShapeLineChain> = self.polys.iter().flatten().cloned().collect();
+        let mut contours: Vec<ShapeLineChain> = self.polys.drain(..).flatten().collect();
         let mut parent_to_children: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
         let mut child_to_parents: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
         for contour in &mut contours {
@@ -225,8 +225,9 @@ impl ShapePolySet {
             (0..contours.len()).filter(|i| child_to_parents.get(i).is_none_or(|s| s.is_empty())).collect();
         let mut result = ShapePolySet::new();
         let ctx = RebuildContext { contours: &contours, parent_to_children: &parent_to_children, child_to_parents: &child_to_parents };
+        let mut path = BTreeSet::new();
         for top_parent_id in top_level_parents {
-            ctx.process(&mut result, top_parent_id, -1, &[]);
+            ctx.process(&mut result, top_parent_id, -1, &mut path);
         }
         *self = result;
     }
@@ -239,7 +240,7 @@ struct RebuildContext<'a> {
 }
 
 impl RebuildContext<'_> {
-    fn process(&self, result: &mut ShapePolySet, my_id: usize, parent_outline_id: i32, path: &[usize]) {
+    fn process(&self, result: &mut ShapePolySet, my_id: usize, parent_outline_id: i32, path: &mut BTreeSet<usize>) {
         let mut my_outline = -1;
         if path.len() % 2 == 0 {
             my_outline = result.add_outline(&self.contours[my_id]);
@@ -247,16 +248,13 @@ impl RebuildContext<'_> {
             result.add_hole(&self.contours[my_id], parent_outline_id);
         }
         if let Some(children) = self.parent_to_children.get(&my_id) {
-            let mut this_path = path.to_vec();
-            this_path.push(my_id);
-            let this_path_set: BTreeSet<usize> = this_path.iter().copied().collect();
-            let empty = BTreeSet::new();
+            path.insert(my_id);
             for &child_id in children {
-                if *self.child_to_parents.get(&child_id).unwrap_or(&empty) != this_path_set {
-                    continue;
+                if self.child_to_parents.get(&child_id) == Some(&*path) {
+                    self.process(result, child_id, my_outline, path);
                 }
-                self.process(result, child_id, my_outline, &this_path);
             }
+            path.remove(&my_id);
         }
     }
 }

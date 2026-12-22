@@ -122,11 +122,11 @@ fn read<'a>(src: &'a str, open: &mut Unclosed<'a>, comments: bool) -> Result<(Li
             b')' => {
                 let (start, first) = open.lists.pop().ok_or(ParseError { offset: pos, kind: ParseErrorKind::UnexpectedClose })?;
                 pos += 1;
-                let list = List { items: open.items.drain(first..).collect(), span: start..pos };
                 if open.lists.is_empty() {
-                    return Ok((list, pos));
+                    return Ok((List { items: std::mem::take(&mut open.items), span: start..pos }, pos));
                 }
-                open.items.push(Node::List(list));
+                let items = open.items.drain(first..).collect();
+                open.items.push(Node::List(List { items, span: start..pos }));
             }
             b'"' => {
                 let end = string_end(bytes, pos + 1).ok_or(ParseError { offset: pos, kind: ParseErrorKind::UnterminatedString })?;

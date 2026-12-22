@@ -81,7 +81,7 @@ pub fn merged_rows(kind: LibraryKind, files: &TableFiles, environment: &Environm
         let Some(path) = path else { continue };
         let mut seen = vec![path.clone()];
         match LibraryTable::read(path, table_type(kind)) {
-            Ok(table) => collect(&table, path, scope, false, environment, &mut seen, &mut order, &mut rows, &mut problems),
+            Ok(table) => collect(table, path, scope, false, environment, &mut seen, &mut order, &mut rows, &mut problems),
             Err(error) => problems.push(TableProblem { table: path.clone(), message: error.to_string() }),
         }
     }
@@ -94,7 +94,7 @@ pub fn configured_rows(kind: LibraryKind, settings_dir: Option<&Path>, project_d
 
 #[allow(clippy::too_many_arguments)]
 fn collect(
-    table: &LibraryTable,
+    table: LibraryTable,
     path: &Path,
     scope: LibraryScope,
     parent_hidden: bool,
@@ -105,7 +105,7 @@ fn collect(
     problems: &mut Vec<TableProblem>,
 ) {
     let base_dir = path.parent().unwrap_or(Path::new(""));
-    for row in &table.rows {
+    for row in table.rows {
         let hidden = row.hidden || parent_hidden;
         let resolved = row.resolved_uri(environment, base_dir);
         if row.library_type == TABLE_ROW_TYPE {
@@ -118,7 +118,7 @@ fn collect(
             }
             seen.push(resolved.clone());
             match LibraryTable::read(&resolved, table.table_type) {
-                Ok(child) => collect(&child, &resolved, scope, hidden, environment, seen, order, rows, problems),
+                Ok(child) => collect(child, &resolved, scope, hidden, environment, seen, order, rows, problems),
                 Err(error) => problems.push(TableProblem { table: resolved, message: error.to_string() }),
             }
             continue;
@@ -130,14 +130,14 @@ fn collect(
     }
 }
 
-fn library_row(row: &LibraryTableRow, path: PathBuf, hidden: bool, scope: LibraryScope, table: &Path) -> LibraryRow {
+fn library_row(row: LibraryTableRow, path: PathBuf, hidden: bool, scope: LibraryScope, table: &Path) -> LibraryRow {
     LibraryRow {
-        nickname: row.nickname.clone(),
-        library_type: row.library_type.clone(),
-        uri: row.uri.clone(),
+        nickname: row.nickname,
+        library_type: row.library_type,
+        uri: row.uri,
         path,
-        options: row.options.clone(),
-        description: row.description.clone(),
+        options: row.options,
+        description: row.description,
         disabled: row.disabled,
         hidden,
         scope: scope.into(),

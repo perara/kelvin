@@ -69,7 +69,7 @@ pub fn fill(piece: &Compressed, tolerance: f64) -> Option<Fill> {
     };
     let corners: Vec<V2> = points.iter().map(|&p| flat(p)).collect();
     let mut set = ShapePolySet::new();
-    set.add_outline(&ShapeLineChain::from_points(&corners, true));
+    set.push_outline(ShapeLineChain::from_points(&corners, true));
     set.cache_triangulation(false, false);
     let mut positions: Vec<[f64; 3]> = points.iter().map(|p| [p.x, p.y, p.z]).collect();
     let mut known: HashMap<V2, usize> = HashMap::new();

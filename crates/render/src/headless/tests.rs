@@ -174,7 +174,7 @@
                 let parked = renderer.memory();
                 assert_eq!((parked.coverage_bytes(), parked.targets), (0, board), "one board picture stays: {parked:?}");
                 assert!(parked.buffers > 0 && parked.buffers <= held.buffers, "the scene buffers stay: {parked:?} against {held:?}");
-                let returned = draw_frames(&headless.device, &headless.queue, &mut headless.renderers[0].1, Frames::Shared(&scene), &[camera], size, false, None, false);
+                let returned = draw_frames(&headless.device, &headless.queue, &mut headless.renderers[0].1, Frames::Shared(&scene), &[camera], size, false, None, false, None);
                 assert_eq!(differ(&shown, &returned), 0, "the first frame after a release shows the picture, mirror {mirror}, full draw {full_ms} ms");
                 let redrawn = headless.rgba(&mut scene, &camera, size, false);
                 assert_eq!(headless.renderers[0].1.memory().coverage, held.coverage);
@@ -263,8 +263,8 @@
             }
             let last = cameras.last().expect("a gesture");
             let whole = render_rgba(&scene, last, size);
-            let preview = render_rgba_cameras(Frames::Shared(&scene), &cameras, size, false, Some((1, 40.0)), false);
-            let rested = render_rgba_cameras(Frames::Shared(&scene), &cameras, size, false, Some((1, 40.0)), true);
+            let preview = render_cameras(Frames::Shared(&scene), &cameras, size, false, Some((1, 40.0)), false, None);
+            let rested = render_cameras(Frames::Shared(&scene), &cameras, size, false, Some((1, 40.0)), true, None);
             let differ = |a: &[u8], b: &[u8]| a.chunks(4).zip(b.chunks(4)).filter(|(a, b)| a != b).count();
             assert!(differ(&preview, &whole) > 100, "the gesture's last frame shows the preview, mirror {mirror}");
             assert_eq!(differ(&rested, &whole), 0, "pixels that differ between the rested and the whole frame, mirror {mirror}");
@@ -283,8 +283,8 @@
                 let at: Camera = *cameras.last().expect("a start camera");
                 cameras.push(Camera { center: [at.center[0] + pan[0] / at.pixels_per_nm, at.center[1] + pan[1] / at.pixels_per_nm], pixels_per_nm: at.pixels_per_nm });
             }
-            let panned = render_rgba_cameras(Frames::Shared(&scene), &cameras, size, false, None, false);
-            let whole = render_rgba_cameras(Frames::Shared(&scene), &cameras, size, true, None, false);
+            let panned = render_cameras(Frames::Shared(&scene), &cameras, size, false, None, false, None);
+            let whole = render_cameras(Frames::Shared(&scene), &cameras, size, true, None, false, None);
             assert!(whole.chunks(4).filter(|p| p[1] > 150).count() > 50, "the scene draws");
             let different = panned.chunks(4).zip(whole.chunks(4)).filter(|(a, b)| a != b).count();
             assert_eq!(different, 0, "pixels that differ between the panned and the whole frame, mirror {mirror}");
@@ -307,7 +307,7 @@
         let (mut scene, handles) = probed_scene(mirror);
         let before = render_rgba(&scene, &camera, size);
         let mut step = |frame: usize, s: &mut Scene| edit(frame.saturating_sub(1), s, &handles);
-        let edited = render_rgba_cameras(Frames::Edited(&mut scene, &mut step), &[camera; 6], size, false, None, false);
+        let edited = render_cameras(Frames::Edited(&mut scene, &mut step), &[camera; 6], size, false, None, false, None);
         let whole = render_rgba(&scene, &camera, size);
         let differ = |a: &[u8], b: &[u8]| a.chunks(4).zip(b.chunks(4)).filter(|(a, b)| a != b).count();
         (differ(&before, &whole), differ(&edited, &whole))
@@ -372,8 +372,8 @@
                         moved.iter().for_each(|&h| s.translate(h, by));
                     }
                 };
-                let at_edit = render_rgba_cameras(Frames::Edited(&mut scene.clone(), &mut step), &[camera; 3], size, false, Some((1, 40.0)), false);
-                let rested = render_rgba_cameras(Frames::Edited(&mut scene.clone(), &mut step), &[camera; 3], size, false, Some((1, 40.0)), true);
+                let at_edit = render_cameras(Frames::Edited(&mut scene.clone(), &mut step), &[camera; 3], size, false, Some((1, 40.0)), false, None);
+                let rested = render_cameras(Frames::Edited(&mut scene.clone(), &mut step), &[camera; 3], size, false, Some((1, 40.0)), true, None);
                 assert!(differ(&before, &whole) > 20, "the edit changes the picture, mirror {mirror}, wide {wide}");
                 match wide {
                     true => assert_eq!(differ(&at_edit, &before), 0, "a wide edit keeps the shown picture while its split draw runs, mirror {mirror}"),
@@ -487,7 +487,7 @@
                     shown.inherit_upload(uploaded);
                 }
             };
-            let patched = render_rgba_cameras(Frames::Edited(&mut scene, &mut step), &[camera; 8], size, false, None, false);
+            let patched = render_cameras(Frames::Edited(&mut scene, &mut step), &[camera; 8], size, false, None, false, None);
             let whole_of = |b: &Board| render_rgba(&BoardScene::build(b, &plain, view.clone(), pixels_per_nm).scene, &camera, size);
             let (before, whole) = (whole_of(&board), whole_of(&moved));
             let differ = |a: &[u8], b: &[u8]| a.chunks(4).zip(b.chunks(4)).filter(|(a, b)| a != b).count();
@@ -516,7 +516,7 @@
                 }
                 let mut dragged = busy_scene(mirror);
                 dragged.build_hit_index();
-                let edited = render_rgba_cameras(Frames::Edited(&mut dragged, &mut |frame, s| if let Some(&by) = steps.get(frame.wrapping_sub(1)) { s.translate_all(&handles, by) }), &[camera; 5], size, false, None, false);
+                let edited = render_cameras(Frames::Edited(&mut dragged, &mut |frame, s| if let Some(&by) = steps.get(frame.wrapping_sub(1)) { s.translate_all(&handles, by) }), &[camera; 5], size, false, None, false, None);
                 let whole = render_rgba(&eager, &camera, size);
                 assert!(differ(&before, &whole) > 20, "the drag changes the picture, mirror {mirror}, many {many}");
                 assert_eq!(differ(&edited, &whole), 0, "pixels that differ between the drag drawn in place and the shapes moved one by one, mirror {mirror}, many {many}");
@@ -585,7 +585,7 @@
                 3 => s.set_emphasis(new, Emphasis::Highlight),
                 _ => {}
             };
-            let drawn = render_rgba_cameras(Frames::Edited(&mut scene, &mut step), &[camera; 4], size, false, Some((2, 40.0)), true);
+            let drawn = render_cameras(Frames::Edited(&mut scene, &mut step), &[camera; 4], size, false, Some((2, 40.0)), true, None);
             let whole = render_rgba(&scene, &camera, size);
             let wrong = drawn.chunks(4).zip(whole.chunks(4)).filter(|(a, b)| a != b).count();
             assert_eq!(wrong, 0, "pixels that differ from a whole draw after a highlight lane changed layers during a split draw, mirror {mirror}");
@@ -623,9 +623,9 @@
         let camera = Camera { center: [0.0, 0.0], pixels_per_nm: 120.0 / 1_300_000.0 };
         let (mut first, handles) = probed(mirror, select);
         let before = render_rgba(&first, &camera, size);
-        let between = render_rgba_cameras(Frames::Edited(&mut first, &mut |frame, s| dim_step(frame, s, &handles, select)), &[camera; 3], size, false, Some((2, 40.0)), false);
+        let between = render_cameras(Frames::Edited(&mut first, &mut |frame, s| dim_step(frame, s, &handles, select)), &[camera; 3], size, false, Some((2, 40.0)), false, None);
         let (mut scene, handles) = probed(mirror, select);
-        let rested = render_rgba_cameras(Frames::Edited(&mut scene, &mut |frame, s| dim_step(frame, s, &handles, select)), &[camera; 4], size, false, Some((2, 40.0)), true);
+        let rested = render_cameras(Frames::Edited(&mut scene, &mut |frame, s| dim_step(frame, s, &handles, select)), &[camera; 4], size, false, Some((2, 40.0)), true, None);
         let whole = render_rgba(&scene, &camera, size);
         let differ = |a: &[u8], b: &[u8]| a.chunks(4).zip(b.chunks(4)).filter(|(a, b)| a != b).count();
         (differ(&before, &whole), differ(&between, &before), differ(&rested, &whole))
@@ -652,8 +652,8 @@
         for mirror in [false, true] {
             let scene = busy_scene(mirror);
             let whole = render_rgba(&scene, &camera, size);
-            let first = render_rgba_cameras(Frames::Shared(&scene), &[camera], size, false, Some((0, 40.0)), false);
-            let rested = render_rgba_cameras(Frames::Shared(&scene), &[camera], size, false, Some((0, 40.0)), true);
+            let first = render_cameras(Frames::Shared(&scene), &[camera], size, false, Some((0, 40.0)), false, None);
+            let rested = render_cameras(Frames::Shared(&scene), &[camera], size, false, Some((0, 40.0)), true, None);
             assert!(first.chunks(4).all(|p| p == &first[..4]), "the first part shows only the background colour, mirror {mirror}");
             assert!(first.chunks(4).zip(whole.chunks(4)).filter(|(a, b)| a != b).count() > 100, "the first part is not the picture yet, mirror {mirror}");
             let different = rested.chunks(4).zip(whole.chunks(4)).filter(|(a, b)| a != b).count();
@@ -690,7 +690,7 @@
             let mut renderer = Renderer::new(&device);
             renderer.set_full_draw_ms(0.0);
             renderer.upload(&device, &queue, &scene);
-            super::draw_frames(&device, &queue, &mut renderer, Frames::Shared(&scene), &cameras, size, redraw_all, None, false)
+            super::draw_frames(&device, &queue, &mut renderer, Frames::Shared(&scene), &cameras, size, redraw_all, None, false, None)
         };
         let (panned, whole) = (draw(false), draw(true));
         assert!(whole.chunks(4).filter(|p| p[0] > 150).count() > 1_000, "the first layer draws");
@@ -718,7 +718,7 @@
                     s.lod_scale = 10.0;
                 }
             };
-            let rested = render_rgba_cameras(Frames::Edited(&mut coarse.clone(), &mut step), &[camera; 2], size, false, Some((0, 40.0)), true);
+            let rested = render_cameras(Frames::Edited(&mut coarse.clone(), &mut step), &[camera; 2], size, false, Some((0, 40.0)), true, None);
             assert_eq!(differ(&rested, &after), 0, "pixels that differ between the rested frame and a whole draw at the new level, mirror {mirror}");
         }
     }
@@ -729,7 +729,7 @@
         renderer.set_full_draw_ms(0.0);
         renderer.upload(&device, &queue, scene);
         set(&mut renderer, &device, &queue);
-        draw_frames(&device, &queue, &mut renderer, Frames::Shared(scene), &[*camera], size, false, None, true)
+        draw_frames(&device, &queue, &mut renderer, Frames::Shared(scene), &[*camera], size, false, None, true, None)
     }
 
     fn visibility_scene(with_hideable: bool) -> (Scene, Option<crate::scene::Handle>) {
@@ -805,12 +805,12 @@
         let mut renderer = Renderer::new(&device);
         renderer.set_full_draw_ms(0.0);
         renderer.sync(&device, &queue, &mut scene);
-        let first = draw_frames(&device, &queue, &mut renderer, Frames::Shared(&scene), &[camera], size, true, None, true);
+        let first = draw_frames(&device, &queue, &mut renderer, Frames::Shared(&scene), &[camera], size, true, None, true, None);
         let made = renderer.memory().cull_allocations;
         assert!(made >= 1, "the layer is mostly off screen, so it is culled");
         scene.insert(layer, &Shape::Circle { center: V2::new(-700_000, -400_000), radius: 40_000 });
         renderer.sync(&device, &queue, &mut scene);
-        let edited = draw_frames(&device, &queue, &mut renderer, Frames::Shared(&scene), &[camera], size, true, None, true);
+        let edited = draw_frames(&device, &queue, &mut renderer, Frames::Shared(&scene), &[camera], size, true, None, true, None);
         assert_eq!(renderer.memory().cull_allocations, made, "one more prim fits the room");
         assert!(edited != first, "the new circle is drawn");
         assert_eq!(edited, render_rgba(&scene, &camera, size));
@@ -853,7 +853,7 @@
                 for last in 1..=8usize {
                     let run = |batched: bool| {
                         let (mut scene, handles) = build(mirror);
-                        let drawn = render_rgba_cameras(Frames::Edited(&mut scene, &mut |f, s| step(f, s, &handles, batched)), &vec![camera; last + 1], size, false, split, true);
+                        let drawn = render_cameras(Frames::Edited(&mut scene, &mut |f, s| step(f, s, &handles, batched)), &vec![camera; last + 1], size, false, split, true, None);
                         (drawn, render_rgba(&scene, &camera, size))
                     };
                     let (batched, whole) = run(true);
@@ -864,4 +864,12 @@
                 }
             }
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn simultaneous_default_draws_share_the_instance() {
+        let instance = || headless_instance(wgpu::Backends::all(), wgpu::InstanceDescriptor::new_without_display_handle().flags);
+        let other = std::thread::spawn(instance);
+        assert_eq!(instance(), other.join().unwrap());
     }

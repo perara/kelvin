@@ -369,6 +369,13 @@ pub struct LibSymbol {
 }
 
 impl LibSymbol {
+    pub(crate) fn pins(&self) -> impl Iterator<Item = &Pin> {
+        self.items.iter().filter_map(|item| match item {
+            LibItem::Pin(pin) => Some(pin),
+            _ => None,
+        })
+    }
+
     pub fn new(name: &str) -> LibSymbol {
         let fields = MANDATORY_FIELDS
             .iter()

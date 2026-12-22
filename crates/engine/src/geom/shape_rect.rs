@@ -90,6 +90,9 @@ impl ShapeRect {
         for i in 0..4 {
             let side = Seg::new(corners[i], corners[i + 1]);
             let dist_sq = side.squared_distance_seg(seg);
+            if !want_location && actual.is_none() && (dist_sq == 0 || dist_sq < Seg::square(clearance)) {
+                return true;
+            }
             if dist_sq < closest_dist_sq {
                 if want_location {
                     nearest = side.nearest_point_seg(seg);

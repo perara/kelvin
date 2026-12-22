@@ -27,6 +27,7 @@ pub(crate) use remote::{Remote, forward, observed, prefetch};
 const RUN: u64 = 1;
 
 pub struct Session {
+    pictures: render::Cache,
     pub(crate) engine: Option<Engine>,
     pub(crate) views: Views,
     docs: std::cell::OnceCell<Vec<Doc>>,
@@ -54,7 +55,7 @@ impl Session {
         if let Some(engine) = &mut engine {
             engine.set_agent_run(Some(RUN));
         }
-        Session { engine, views: Views::default(), docs: Default::default(), local_tools: Default::default(), plugins: Default::default(), keys: kelvin_ax::do_keys::Keys::local(), access: Default::default(), opened: None, claim: None, syntax: Syntax::Mcp, late_note: None, run_job: Default::default(), recovery: Default::default(), checked: None }
+        Session { engine, pictures: Default::default(), views: Views::default(), docs: Default::default(), local_tools: Default::default(), plugins: Default::default(), keys: kelvin_ax::do_keys::Keys::local(), access: Default::default(), opened: None, claim: None, syntax: Syntax::Mcp, late_note: None, run_job: Default::default(), recovery: Default::default(), checked: None }
     }
 
     pub(crate) fn for_project(engine: Option<Engine>, project: Option<&str>) -> Session {
@@ -116,7 +117,8 @@ impl Session {
     pub(crate) fn reload(&mut self) -> Result<(), String> {
         let Some(path) = self.opened.clone() else { return Ok(()) };
         let engine = Engine::open(&path).map_err(|error| {
-            self.engine = None;
+            self.pictures = Default::default();
+        self.engine = None;
             format!("the files were rewritten and cannot be read again: {error}")
         })?;
         self.adopt(engine, Some(path));
@@ -222,6 +224,7 @@ pub(crate) fn attached_note(tool: &str) -> &'static str {
 
 impl mcp::Recover for Session {
     fn recover(&mut self) {
+        self.pictures = Default::default();
         self.engine = None;
         self.opened = None;
         self.claim = None;
@@ -458,7 +461,8 @@ fn open(session: &mut Session, _: &str, args: Value) -> Result<ToolOutput, Strin
 
 fn render(session: &mut Session, _: &str, mut args: Value) -> Result<ToolOutput, String> {
     session.admit("render", &mut args)?;
-    render::render(engine(session)?, &args)
+    let engine = session.engine.as_ref().ok_or("no project is open; call open first")?;
+    render::render(&mut session.pictures, engine, &args)
 }
 
 fn undo(session: &mut Session, _: &str, _: Value) -> Result<ToolOutput, String> {
@@ -471,8 +475,8 @@ fn redo(session: &mut Session, _: &str, _: Value) -> Result<ToolOutput, String> 
     output(engine(session)?.redo().ok_or("there is nothing to redo")?)
 }
 
-fn calls(args: Value) -> Result<Vec<Call>, String> {
-    serde_json::from_value(args["calls"].clone()).map_err(|error| format!("argument `calls`: {error}"))
+fn calls(mut args: Value) -> Result<Vec<Call>, String> {
+    serde_json::from_value(args.get_mut("calls").map(Value::take).unwrap_or_default()).map_err(|error| format!("argument `calls`: {error}"))
 }
 
 fn apply_batch(session: &mut Session, _: &str, mut args: Value) -> Result<ToolOutput, String> {

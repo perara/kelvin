@@ -31,20 +31,19 @@ fn eligible(zone: &Zone) -> bool {
     !zone.is_rule_area && !zone.is_teardrop_area() && zone.is_on_copper_layer()
 }
 
-fn find_overlapping_pairs(board: &Board, outlines: &[ShapePolySet]) -> Vec<ZoneOverlapPair> {
+fn find_overlapping_pairs(board: &Board, outlines: &[ShapePolySet], eligible_zones: &[usize]) -> Vec<ZoneOverlapPair> {
     let zones = &board.zones;
     let mut pairs = Vec::new();
-    for i in 0..zones.len() {
-        if !eligible(&zones[i]) {
-            continue;
-        }
-        let bbox_a = outlines[i].bbox(0);
-        for j in i + 1..zones.len() {
-            if !eligible(&zones[j]) {
+    let bounds: Vec<_> = eligible_zones.iter().map(|&i| (i, outlines[i].bbox(0))).collect();
+    for (index, (i, bbox_a)) in bounds.iter().enumerate() {
+        let i = *i;
+        for (j, bbox_b) in &bounds[index + 1..] {
+            if !bbox_b.intersects(bbox_a) {
                 continue;
             }
+            let j = *j;
             let shared = zones[i].layers.and(zones[j].layers).and(Lset::all_cu());
-            if !shared.any() || !outlines[j].bbox(0).intersects(&bbox_a) {
+            if !shared.any() {
                 continue;
             }
             let (a, b) = (&outlines[i], &outlines[j]);
@@ -60,8 +59,8 @@ fn find_overlapping_pairs(board: &Board, outlines: &[ShapePolySet]) -> Vec<ZoneO
     pairs
 }
 
-fn by_area(pair: &ZoneOverlapPair, outlines: &[ShapePolySet], count_diff: i32) -> Option<ZonePriorityEdge> {
-    let (area_a, area_b) = (outlines[pair.zone_a].area(), outlines[pair.zone_b].area());
+fn by_area(pair: &ZoneOverlapPair, areas: &[f64], count_diff: i32) -> Option<ZonePriorityEdge> {
+    let (area_a, area_b) = (areas[pair.zone_a], areas[pair.zone_b]);
     if area_a == area_b {
         return None;
     }
@@ -69,24 +68,20 @@ fn by_area(pair: &ZoneOverlapPair, outlines: &[ShapePolySet], count_diff: i32) -
     Some(ZonePriorityEdge { higher, lower, count_diff, from_area: true })
 }
 
-fn compute_constraint(pair: &ZoneOverlapPair, board: &Board, outlines: &[ShapePolySet]) -> Option<ZonePriorityEdge> {
-    let mut poly_a = outlines[pair.zone_a].clone();
-    let mut poly_b = outlines[pair.zone_b].clone();
-    poly_a.clear_arcs();
-    poly_b.clear_arcs();
+fn compute_constraint(pair: &ZoneOverlapPair, board: &Board, outlines: &[ShapePolySet], areas: &[f64]) -> Option<ZonePriorityEdge> {
     let mut intersection = ShapePolySet::new();
-    intersection.boolean_intersection_from(&poly_a, &poly_b);
+    intersection.boolean_intersection_from(&outlines[pair.zone_a], &outlines[pair.zone_b]);
     if intersection.is_empty() {
         return None;
     }
     let net_code_a = board.zones[pair.zone_a].net;
     let net_code_b = board.zones[pair.zone_b].net;
     if net_code_a == net_code_b {
-        return by_area(pair, outlines, 0);
+        return by_area(pair, areas, 0);
     }
     let (mut count_a, mut count_b) = (0i32, 0i32);
     let mut count_if_in_overlap = |pos: V2, net_code: i32| {
-        if intersection.contains(pos, -1, 0, false) {
+        if (net_code == net_code_a || net_code == net_code_b) && intersection.contains(pos, -1, 0, false) {
             if net_code == net_code_a {
                 count_a += 1;
             } else if net_code == net_code_b {
@@ -110,45 +105,45 @@ fn compute_constraint(pair: &ZoneOverlapPair, board: &Board, outlines: &[ShapePo
         }
     }
     if count_a == 0 && count_b == 0 {
-        return by_area(pair, outlines, 0);
+        return by_area(pair, areas, 0);
     }
     let max_count = count_a.max(count_b);
     let diff = (count_a - count_b).abs();
     let ratio = f64::from(diff) / f64::from(max_count);
     if ratio < SIMILARITY_THRESHOLD {
-        return by_area(pair, outlines, diff);
+        return by_area(pair, areas, diff);
     }
     let (higher, lower) = if count_a > count_b { (pair.zone_a, pair.zone_b) } else { (pair.zone_b, pair.zone_a) };
     Some(ZonePriorityEdge { higher, lower, count_diff: diff, from_area: false })
 }
 
-fn assign_priorities_from_graph(board: &mut Board, edges: &[ZonePriorityEdge], all_zones: &[usize]) {
+fn assign_priorities_from_graph(board: &mut Board, edges: &mut [ZonePriorityEdge], all_zones: &[usize]) {
     let priority = |board: &Board, zone: usize| board.zones[zone].priority;
-    let mut sorted_edges = edges.to_vec();
-    sorted_edges.sort_by(|a, b| b.from_area.cmp(&a.from_area).then(a.count_diff.cmp(&b.count_diff)));
+    edges.sort_by(|a, b| b.from_area.cmp(&a.from_area).then(a.count_diff.cmp(&b.count_diff)));
     let mut adj: Vec<Vec<usize>> = vec![Vec::new(); board.zones.len()];
     let mut in_degree = vec![0; board.zones.len()];
-    for edge in &sorted_edges {
+    for edge in edges {
         adj[edge.higher].push(edge.lower);
         in_degree[edge.lower] += 1;
     }
     let mut queue: Vec<usize> = all_zones.iter().copied().filter(|&zone| in_degree[zone] == 0).collect();
     queue.sort_by_key(|&zone| priority(board, zone));
     let mut topo_order = Vec::with_capacity(all_zones.len());
-    while !queue.is_empty() {
-        let current = queue.remove(0);
+    queue.reverse();
+    while let Some(current) = queue.pop() {
         topo_order.push(current);
         adj[current].sort_by_key(|&zone| priority(board, zone));
         for &neighbor in &adj[current] {
             in_degree[neighbor] -= 1;
             if in_degree[neighbor] == 0 {
-                queue.push(neighbor);
+                let p = priority(board, neighbor);
+                let at = queue.partition_point(|&zone| priority(board, zone) > p);
+                queue.insert(at, neighbor);
             }
         }
-        queue.sort_by_key(|&zone| priority(board, zone));
     }
     if topo_order.len() < all_zones.len() {
-        let mut remaining: Vec<usize> = all_zones.iter().copied().filter(|zone| !topo_order.contains(zone)).collect();
+        let mut remaining: Vec<usize> = all_zones.iter().copied().filter(|&zone| in_degree[zone] != 0).collect();
         remaining.sort_by_key(|&zone| priority(board, zone));
         topo_order.extend(remaining);
     }
@@ -164,15 +159,20 @@ pub fn auto_assign_zone_priorities(board: &mut Board) -> bool {
         return false;
     }
     let original_priorities: Vec<u32> = board.zones.iter().map(|zone| zone.priority).collect();
-    let outlines: Vec<ShapePolySet> = board.zones.iter().map(zone_outline_poly_set).collect();
-    let pairs = find_overlapping_pairs(board, &outlines);
+    let mut outlines: Vec<ShapePolySet> = board.zones.iter().map(zone_outline_poly_set).collect();
+    let pairs = find_overlapping_pairs(board, &outlines, &eligible_zones);
     if pairs.is_empty() {
         return false;
     }
-    let edges: Vec<ZonePriorityEdge> = pairs.iter().filter_map(|pair| compute_constraint(pair, board, &outlines)).collect();
+    let mut areas = vec![0.0; outlines.len()];
+    for &index in &eligible_zones {
+        areas[index] = outlines[index].area();
+        outlines[index].clear_arcs();
+    }
+    let mut edges: Vec<ZonePriorityEdge> = pairs.iter().filter_map(|pair| compute_constraint(pair, board, &outlines, &areas)).collect();
     if edges.is_empty() {
         return false;
     }
-    assign_priorities_from_graph(board, &edges, &eligible_zones);
+    assign_priorities_from_graph(board, &mut edges, &eligible_zones);
     eligible_zones.iter().any(|&zone| board.zones[zone].priority != original_priorities[zone])
 }

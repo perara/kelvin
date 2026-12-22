@@ -554,13 +554,14 @@ impl<'a> Clipper64<'a> {
         if !ok {
             return false;
         }
+        o.index_path = o.path.len() > self.pip_index_threshold;
         o.bounds = get_bounds(&o.path);
         true
     }
 
     fn path2_contains_path1_indexed(&mut self, op1: u32, owner: u32) -> bool {
         let owner_pts = self.outrec_list[owner as usize].pts.unwrap();
-        if self.outrec_list[owner as usize].path.len() <= self.pip_index_threshold {
+        if !self.outrec_list[owner as usize].index_path {
             return path2_contains_path1_ops(&self.op, op1, owner_pts);
         }
 
@@ -718,7 +719,7 @@ impl<'a> Clipper64<'a> {
             }
             None => root,
         };
-        let path = self.outrec_list[outrec as usize].path.clone();
+        let path = std::mem::take(&mut self.outrec_list[outrec as usize].path);
         self.outrec_list[outrec as usize].polypath = Some(polytree.add_child(parent, path));
     }
 

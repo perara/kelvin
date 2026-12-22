@@ -61,6 +61,7 @@ pub struct Cache(Arc<Slots>);
 
 #[derive(Debug, Default)]
 struct Slots {
+    symbols: crate::sch::erc::library::SymbolCache,
     names: RevisionCache<Names>,
     handles: RevisionCache<handles::HandleIndex>,
     committed: Verdicts,

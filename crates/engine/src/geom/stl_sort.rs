@@ -59,7 +59,7 @@ fn med3<T>(v: &mut [T], first: usize, mid: usize, last: usize, less: &mut impl F
     }
 }
 
-fn guess_median<T>(v: &mut [T], first: usize, mid: usize, last: usize, less: &mut impl FnMut(&T, &T) -> bool) {
+pub(crate) fn guess_median<T>(v: &mut [T], first: usize, mid: usize, last: usize, less: &mut impl FnMut(&T, &T) -> bool) {
     let count = last - first;
     if 40 < count {
         let step = (count + 1) >> 3;

@@ -27,7 +27,7 @@ fn render_cache(text: &EdaText, shown: String, draw_pos: V2, angle: EdaAngle) ->
         let Glyph::Outline(outline) = glyph else { continue };
         let mut set = ShapePolySet::new();
         for polygon in &outline.polygons {
-            let index = set.add_outline(&ShapeLineChain::from_points(&polygon.outline, true));
+            let index = set.push_outline(ShapeLineChain::from_points(&polygon.outline, true));
             for hole in &polygon.holes {
                 set.add_hole(&ShapeLineChain::from_points(hole, true), index);
             }

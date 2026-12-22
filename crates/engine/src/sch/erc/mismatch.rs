@@ -92,15 +92,8 @@ pub(super) fn shape_set(symbol: &LibSymbol) -> Vec<&Shape> {
     set
 }
 
-pub(super) fn pins(symbol: &LibSymbol) -> impl Iterator<Item = &Pin> {
-    symbol.items.iter().filter_map(|item| match item {
-        LibItem::Pin(pin) => Some(pin),
-        _ => None,
-    })
-}
-
 pub(super) fn get_pin<'s>(symbol: &'s LibSymbol, number: &str, unit: i32, body_style: i32) -> Option<&'s Pin> {
-    pins(symbol).find(|pin| {
+    symbol.pins().find(|pin| {
         (unit == 0 || pin.unit == 0 || pin.unit == unit)
             && (body_style == 0 || pin.body_style == 0 || pin.body_style == body_style)
             && pin.number == number
@@ -119,7 +112,7 @@ pub fn matches(flattened: &LibSymbol, schematic: &LibSymbol) -> bool {
     if a_shapes.len() != b_shapes.len() || a_shapes.iter().zip(&b_shapes).any(|(a, b)| shape_cmp(a, b) != Ordering::Equal) {
         return false;
     }
-    for a in pins(flattened) {
+    for a in flattened.pins() {
         match get_pin(schematic, &a.number, a.unit, a.body_style) {
             Some(b) if a.unit == b.unit && a.body_style == b.body_style && a.position == b.position => {}
             _ => return false,
@@ -140,7 +133,7 @@ pub fn matches(flattened: &LibSymbol, schematic: &LibSymbol) -> bool {
 }
 
 pub fn has_duplicate_pins(symbol: &LibSymbol) -> bool {
-    let pins: Vec<&Pin> = pins(symbol).collect();
+    let pins: Vec<&Pin> = symbol.pins().collect();
     let mut logical: Vec<(usize, String)> = Vec::new();
     for (index, pin) in pins.iter().enumerate() {
         let (numbers, valid) = expand_stacked_pin_notation(&pin.number);

@@ -381,7 +381,7 @@ pub fn unpack_footprint(msg: &bt::FootprintInstance, copper_layer_count: i32, ne
             unpack_footprint_item(&mut footprint, item, nets)?;
         }
     }
-    let Some(embedded_files) = unpack_embedded_files(&msg.embedded_files.clone().unwrap_or_default()) else { return Ok(None) };
+    let Some(embedded_files) = unpack_embedded_files(msg.embedded_files.as_ref().unwrap_or(&ct::EmbeddedFiles::default())) else { return Ok(None) };
     footprint.embedded_files = embedded_files;
     footprint.variants.clear();
     for variant in &msg.variants {

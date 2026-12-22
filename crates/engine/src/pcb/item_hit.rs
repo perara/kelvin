@@ -99,7 +99,7 @@ pub fn shape_hit_point(shape: &EdaShape, position: V2, accuracy: i32, max_error:
         ShapeType::Rectangle => {
             if filled {
                 let mut poly = ShapePolySet::new();
-                poly.add_outline(&ShapeLineChain::from_points(&shape.rect_corners(), true));
+                poly.push_outline(ShapeLineChain::from_points(&shape.rect_corners(), true));
                 poly.collide_point(position, max_int, None, None)
             } else if shape.corner_radius > 0 {
                 round_rect_polygon(shape, max_error).collide_edge(position, None, max_int)

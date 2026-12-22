@@ -4,7 +4,8 @@
 
 use std::collections::HashMap;
 
-use truck_stepio::r#in::ruststep::ast::{EntityInstance, Name, Parameter, Record};
+use super::{arguments, entities, entity};
+use truck_stepio::r#in::ruststep::ast::{EntityInstance, Parameter, Record};
 
 pub type Matrix = [[f64; 4]; 3];
 
@@ -14,27 +15,6 @@ const DEPTH: usize = 32;
 
 pub struct Placements {
     by_shell: HashMap<u64, Vec<Matrix>>,
-}
-
-fn arguments(record: &Record) -> &[Parameter] {
-    match &record.parameter {
-        Parameter::List(items) => items,
-        _ => &[],
-    }
-}
-
-fn entity(parameter: &Parameter) -> Option<u64> {
-    match parameter {
-        Parameter::Ref(Name::Entity(id)) => Some(*id),
-        _ => None,
-    }
-}
-
-fn entities(parameter: &Parameter) -> Vec<u64> {
-    match parameter {
-        Parameter::List(items) => items.iter().filter_map(entity).collect(),
-        _ => Vec::new(),
-    }
 }
 
 fn vector(records: &HashMap<u64, &Record>, parameter: Option<&Parameter>) -> Option<[f64; 3]> {

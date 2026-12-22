@@ -1,6 +1,7 @@
 // Port of KiCad 10.0.8 pcbnew/netlist_reader/kicad_netlist_reader.cpp (KICAD_NETLIST_PARSER) on the token stream of
 // common/dsnlexer.cpp with the keywords of common/netlist.keywords.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kiid::Kiid;
@@ -45,17 +46,17 @@ fn is_symbol(token: Tok) -> bool {
     matches!(token, Tok::Symbol | Tok::String | Tok::Keyword(_))
 }
 
-fn flatten(node: &Node, tokens: &mut Vec<(Tok, String)>) {
+fn flatten<'a>(node: &Node<'a>, tokens: &mut Vec<(Tok, Cow<'a, str>)>) {
     match node {
         Node::List(list) => {
-            tokens.push((Tok::Left, String::new()));
+            tokens.push((Tok::Left, Cow::Borrowed("")));
             for item in &list.items {
                 flatten(item, tokens);
             }
-            tokens.push((Tok::Right, String::new()));
+            tokens.push((Tok::Right, Cow::Borrowed("")));
         }
         Node::Atom(atom) => {
-            let text = atom.text().into_owned();
+            let text = atom.text();
             let token = if atom.quoted {
                 Tok::String
             } else {
@@ -79,13 +80,13 @@ pub fn read_netlist(root: XNode) -> Result<Netlist, NetlistError> {
     parse_netlist(&root.to_sexpr())
 }
 
-struct Parser {
-    tokens: Vec<(Tok, String)>,
+struct Parser<'a> {
+    tokens: Vec<(Tok, Cow<'a, str>)>,
     at: usize,
     netlist: Netlist,
 }
 
-impl Parser {
+impl Parser<'_> {
     fn next_tok(&mut self) -> Tok {
         let token = self.tokens.get(self.at).map_or(Tok::Eof, |(token, _)| *token);
         if self.at < self.tokens.len() {
@@ -95,7 +96,7 @@ impl Parser {
     }
 
     fn cur_text(&self) -> String {
-        self.at.checked_sub(1).and_then(|at| self.tokens.get(at)).map(|(_, text)| text.clone()).unwrap_or_default()
+        self.at.checked_sub(1).and_then(|at| self.tokens.get(at)).map(|(_, text)| text.to_string()).unwrap_or_default()
     }
 
     fn expecting(&self, what: &str) -> NetlistError {
@@ -147,7 +148,7 @@ impl Parser {
         }
     }
 
-    fn section(&mut self, name: &'static str, element: fn(&mut Parser) -> Result<(), NetlistError>) -> Result<(), NetlistError> {
+    fn section(&mut self, name: &'static str, element: fn(&mut Self) -> Result<(), NetlistError>) -> Result<(), NetlistError> {
         while let Some(token) = self.entry() {
             if token == Tok::Keyword(name) {
                 element(self)?;

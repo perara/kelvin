@@ -81,7 +81,11 @@ fn one_cell_at_a_time(shape: &ShapeRef<'_>, corner: V2, pitch: i32, reach: i32) 
 
 fn same_as_one_cell_at_a_time(shape: &ShapeRef<'_>, corner: V2, pitch: i32, reach: i32, what: &str) -> usize {
     let mut cells = vec![CAP; (TILE * TILE) as usize];
-    let touched = stamp(&mut cells, corner, pitch, shape, reach);
+    let touched = stamp(&mut cells, corner, pitch, shape, reach, false);
+    let mut one = vec![CAP; cells.len()];
+    assert!(stamp(&mut one, corner, pitch, shape, reach, true) <= 1);
+    let mid = (TILE / 2 * TILE + TILE / 2) as usize;
+    assert_eq!(one[mid], cells[mid], "{what}");
     let (expected, expected_touched) = one_cell_at_a_time(shape, corner, pitch, reach);
     assert_eq!((cells, touched), (expected, expected_touched), "{what}");
     touched
@@ -190,7 +194,7 @@ fn probe_tile(tool: &mut RouterTool, store: &mut TileStore, reuse: bool, net: i3
     let window = Window { min_x: 0, max_x: TILE - 1, min_y: 0, max_y: TILE - 1 };
     let clearance = tool.max_clearance().max(tool.hole_to_hole_min());
     let mut field = Field { clearance, tool, request: &request, pitch: PITCH, tiles: Vec::new(), track_grid: Grid::new(window, 2), via_grid: Grid::new(window, 1), via_tiles: Vec::new(), allowed_grid: Grid::new(window, 1), allowed_tiles: Vec::new(), closed: &[], store, reuse, work: Work::default() };
-    let cells = field.board_tile(probe, 0, 0, radius);
+    let cells = field.board_tile(probe, 0, 0, radius, |cells| cells.into_owned().into_boxed_slice());
     (cells, field.work.tile_hits)
 }
 
@@ -358,7 +362,7 @@ fn simple_polygon_stamps_match_every_point_and_touch_on_both_pitches_and_refinem
             cells[i] = -500_000;
             expected[i] = expected[i].min(cells[i]);
         }
-        assert_eq!(stamp(&mut cells, corner, pitch, &shape, reach), count, "trial {trial}");
+        assert_eq!(stamp(&mut cells, corner, pitch, &shape, reach, false), count, "trial {trial}");
         assert_eq!(cells, expected, "trial {trial}");
         if trial == 0 {
             assert_eq!(count, 195);
@@ -380,4 +384,22 @@ fn a_length_retry_accounts_for_the_via_back_to_the_target_layer() {
     assert!(!cap.fits(296, (0, 0, 5), (0, 1, 5)));
     assert!(!cap.fits(0, (0, 0, 0), (1, 0, 0)));
     assert!(cap.fits(0, (1, 3, 0), (0, 3, 0)));
+}
+
+#[test]
+fn route_cost_table_preserves_turns_and_the_preferred_axis() {
+    let experiment = super::Experiment { direction: 4, turns: 50, ..Default::default() };
+    let horizontal = experiment.step_costs(false);
+    let vertical = experiment.step_costs(true);
+    for (row, turns) in super::TURNS.iter().enumerate() {
+        for (i, &turn) in turns.iter().enumerate() {
+            if turn == super::NO_TURN {
+                assert_eq!((horizontal[row][i], vertical[row][i]), (turn, turn));
+                continue;
+            }
+            let cost = if i % 2 == 0 { super::STEP } else { super::DIAGONAL } + turn + turn / 2;
+            assert_eq!(horizontal[row][i], cost + if i % 4 == 2 { 4 } else { 0 });
+            assert_eq!(vertical[row][i], cost + if i % 4 == 0 { 4 } else { 0 });
+        }
+    }
 }

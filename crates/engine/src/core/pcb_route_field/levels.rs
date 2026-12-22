@@ -25,7 +25,10 @@ impl Levels {
             if !self.next.is_empty() {
                 if self.later.first_key_value().is_some_and(|(&key, _)| key <= after) {
                     let held = std::mem::take(&mut self.next);
-                    self.later.entry(after).or_default().extend(held);
+                    match self.later.entry(after) {
+                        std::collections::btree_map::Entry::Vacant(entry) => { entry.insert(held); }
+                        std::collections::btree_map::Entry::Occupied(mut entry) => entry.get_mut().extend(held),
+                    }
                 } else {
                     std::mem::swap(&mut self.now, &mut self.next);
                     self.level = after;

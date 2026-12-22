@@ -349,6 +349,20 @@ impl BeCircle {
 }
 
 impl BeArc {
+    fn paths_from(&self, circle: impl FnOnce(&BeCircle) -> Vec<PathConnection>, point: impl Fn(&BePoint) -> Vec<PathConnection>) -> Vec<PathConnection> {
+        let bsc = BeCircle { pos: self.pos, radius: self.radius };
+        let mut result: Vec<PathConnection> = circle(&bsc)
+            .into_iter()
+            .filter(|pc| self.angle_between_start_and_end(pc.a2.to_v2()) < self.end_angle)
+            .collect();
+        if result.len() < 2 {
+            for bsp in [BePoint { pos: self.start_point }, BePoint { pos: self.end_point }] {
+                result.extend(point(&bsp).into_iter().filter(|pc| !self.cuts(pc)));
+            }
+        }
+        result
+    }
+
     pub fn angle_between_start_and_end(&self, point: V2) -> EdaAngle {
         angle_between_start_and_end(self.pos, self.start_angle, self.end_angle, point)
     }
@@ -505,18 +519,7 @@ impl CuSegment {
     }
 
     pub fn paths_be_arc(&self, s2: &BeArc, max_weight: f64, max_squared_weight: f64) -> Vec<PathConnection> {
-        let bsc = BeCircle { pos: s2.pos, radius: s2.radius };
-        let mut result: Vec<PathConnection> = self
-            .paths_be_circle(&bsc, max_weight, max_squared_weight)
-            .into_iter()
-            .filter(|pc| s2.angle_between_start_and_end(pc.a2.to_v2()) < s2.end_angle)
-            .collect();
-        if result.len() < 2 {
-            for bsp in [BePoint { pos: s2.start_point }, BePoint { pos: s2.end_point }] {
-                result.extend(self.paths_be_point(&bsp, max_weight, max_squared_weight).into_iter().filter(|pc| !s2.cuts(pc)));
-            }
-        }
-        result
+        s2.paths_from(|circle| self.paths_be_circle(circle, max_weight, max_squared_weight), |point| self.paths_be_point(point, max_weight, max_squared_weight))
     }
 
     pub fn paths_cu_circle(&self, s2: &CuCircle, max_weight: f64, max_squared_weight: f64) -> Vec<PathConnection> {
@@ -657,18 +660,7 @@ impl CuCircle {
     }
 
     pub fn paths_be_arc(&self, s2: &BeArc, max_weight: f64, max_squared_weight: f64) -> Vec<PathConnection> {
-        let bsc = BeCircle { pos: s2.pos, radius: s2.radius };
-        let mut result: Vec<PathConnection> = self
-            .paths_be_circle(&bsc, max_weight, max_squared_weight)
-            .into_iter()
-            .filter(|pc| s2.angle_between_start_and_end(pc.a2.to_v2()) < s2.end_angle)
-            .collect();
-        if result.len() < 2 {
-            for bsp in [BePoint { pos: s2.start_point }, BePoint { pos: s2.end_point }] {
-                result.extend(self.paths_be_point(&bsp, max_weight, max_squared_weight).into_iter().filter(|pc| !s2.cuts(pc)));
-            }
-        }
-        result
+        s2.paths_from(|circle| self.paths_be_circle(circle, max_weight, max_squared_weight), |point| self.paths_be_point(point, max_weight, max_squared_weight))
     }
 
     pub fn paths_cu_circle(&self, s2: &CuCircle, max_weight: f64, _max_squared_weight: f64) -> Vec<PathConnection> {
@@ -788,18 +780,7 @@ impl CuArc {
     }
 
     pub fn paths_be_arc(&self, s2: &BeArc, max_weight: f64, max_squared_weight: f64) -> Vec<PathConnection> {
-        let bsc = BeCircle { pos: s2.pos, radius: s2.radius };
-        let mut result: Vec<PathConnection> = self
-            .paths_be_circle(&bsc, max_weight, max_squared_weight)
-            .into_iter()
-            .filter(|pc| s2.angle_between_start_and_end(pc.a2.to_v2()) < s2.end_angle)
-            .collect();
-        if result.len() < 2 {
-            for bsp in [BePoint { pos: s2.start_point }, BePoint { pos: s2.end_point }] {
-                result.extend(self.paths_be_point(&bsp, max_weight, max_squared_weight).into_iter().filter(|pc| !s2.cuts(pc)));
-            }
-        }
-        result
+        s2.paths_from(|circle| self.paths_be_circle(circle, max_weight, max_squared_weight), |point| self.paths_be_point(point, max_weight, max_squared_weight))
     }
 
     pub fn paths_cu_arc(&self, s2: &CuArc, max_weight: f64, max_squared_weight: f64) -> Vec<PathConnection> {

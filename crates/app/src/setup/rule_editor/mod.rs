@@ -103,7 +103,7 @@ fn board_choices(engine: &kelvin_engine::core::Engine) -> Choices {
     let project = engine.project.as_ref().map(|project| &project.file);
     let settings = kelvin_engine::pcb::net_settings::NetSettings::load(project, &board.legacy);
     let mut nets: Vec<String> = (1..board.net_count() as i32).map(|code| board.net_name(code).to_owned()).filter(|name| !name.is_empty()).collect();
-    nets.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
+    nets.sort_by_cached_key(|name| name.to_lowercase());
     let mut netclasses = vec![kelvin_engine::pcb::netclass::DEFAULT.to_owned()];
     netclasses.extend(settings.net_classes.keys().cloned());
     let mut areas: Vec<String> = board.zones.iter().filter(|zone| zone.is_rule_area && !zone.name.is_empty()).map(|zone| zone.name.clone()).collect();

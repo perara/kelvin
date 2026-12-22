@@ -1,40 +1,12 @@
 use std::collections::{HashMap, HashSet};
 
-use truck_stepio::r#in::ruststep::ast::{EntityInstance, Name, Parameter, Record};
+use super::{arguments, entities, entity, number};
+use truck_stepio::r#in::ruststep::ast::{EntityInstance, Parameter, Record};
 
 const SMALLEST_AXIS: f64 = 1e-3;
 
 pub struct Guard {
     dropped: HashSet<u64>,
-}
-
-fn arguments(record: &Record) -> &[Parameter] {
-    match &record.parameter {
-        Parameter::List(items) => items,
-        _ => &[],
-    }
-}
-
-fn entity(parameter: &Parameter) -> Option<u64> {
-    match parameter {
-        Parameter::Ref(Name::Entity(id)) => Some(*id),
-        _ => None,
-    }
-}
-
-fn entities(parameter: &Parameter) -> Vec<u64> {
-    match parameter {
-        Parameter::List(items) => items.iter().filter_map(entity).collect(),
-        _ => Vec::new(),
-    }
-}
-
-fn number(parameter: &Parameter) -> Option<f64> {
-    match parameter {
-        Parameter::Real(value) => Some(*value),
-        Parameter::Integer(value) => Some(*value as f64),
-        _ => None,
-    }
 }
 
 fn degenerate_curve(records: &HashMap<u64, &Record>, curve: u64) -> bool {

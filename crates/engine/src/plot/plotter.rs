@@ -627,7 +627,7 @@ fn draw_glyphs<P: Plotter + ?Sized>(p: &mut P, glyphs: &[Glyph], mut stroke: imp
             Glyph::Outline(outline) => {
                 let mut set = ShapePolySet::new();
                 for polygon in &outline.polygons {
-                    let index = set.add_outline(&ShapeLineChain::from_points(&polygon.outline, true));
+                    let index = set.push_outline(ShapeLineChain::from_points(&polygon.outline, true));
                     for hole in &polygon.holes {
                         set.add_hole(&ShapeLineChain::from_points(hole, true), index);
                     }

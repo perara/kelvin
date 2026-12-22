@@ -5,6 +5,12 @@ use std::rc::Rc;
 use crate::shell::confirm::{Reply, answer};
 use crate::shell::{View, open};
 
+static SETTINGS_READ_ON: std::sync::Mutex<Vec<std::thread::ThreadId>> = std::sync::Mutex::new(Vec::new());
+
+pub(super) fn record_settings_read() {
+    SETTINGS_READ_ON.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(std::thread::current().id());
+}
+
 mod cancel_open;
 mod library_save_kill;
 

@@ -242,6 +242,9 @@ impl VertexSet {
     }
 
     pub fn create_list_after(&mut self, points: &ShapeLineChain, tail: Option<usize>, user_data: usize) -> Option<usize> {
+        if self.simplification_level == 0 {
+            self.vertices.reserve((points.point_count() as usize).min(4096));
+        }
         let mut tail = tail;
         let mut sum = 0.0;
         for i in 0..points.point_count() {

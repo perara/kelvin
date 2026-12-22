@@ -172,14 +172,17 @@ pub fn unpack_poly_line(input: &ct::PolyLine) -> Result<LineChain, OutOfRange> {
 }
 
 pub fn pack_poly_set(poly: &PolySet) -> ct::PolySet {
-    let polygons = poly
-        .iter()
-        .filter(|polygon| !polygon.is_empty())
-        .map(|polygon| ct::PolygonWithHoles {
-            outline: Some(pack_poly_line(&polygon[0])),
-            holes: polygon[1..].iter().map(pack_poly_line).collect(),
+    pack_polygons(poly.iter().map(Vec::as_slice))
+}
+
+pub(crate) fn pack_polygons<'a>(chains: impl Iterator<Item = &'a [LineChain]>) -> ct::PolySet {
+    let polygons = chains.filter_map(|polygon| {
+        let (outline, holes) = polygon.split_first()?;
+        Some(ct::PolygonWithHoles {
+            outline: Some(pack_poly_line(outline)),
+            holes: holes.iter().map(pack_poly_line).collect(),
         })
-        .collect();
+    }).collect();
     ct::PolySet { polygons }
 }
 

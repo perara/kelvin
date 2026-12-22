@@ -281,7 +281,10 @@ impl ShapePolySet {
     }
 
     pub fn add_outline(&mut self, outline: &ShapeLineChain) -> i32 {
-        let mut chain = outline.clone();
+        self.push_outline(outline.clone())
+    }
+
+    pub(crate) fn push_outline(&mut self, mut chain: ShapeLineChain) -> i32 {
         if !chain.is_closed() {
             chain.set_closed(true);
         }

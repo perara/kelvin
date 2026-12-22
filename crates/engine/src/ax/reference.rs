@@ -78,15 +78,27 @@ pub fn external_operation(name: &str) -> Option<Doc> {
 fn doc(name: &str, via: &'static str, about: &str, args: &[ArgDef]) -> Doc {
     let mut seen = std::collections::HashSet::new();
     let args = args.iter().filter(|def| seen.insert(def.name)).map(|def| arg(name, def)).collect();
-    Doc { name: name.to_owned(), via, about: in_units(&squash(about)), args }
+    Doc { name: name.to_owned(), via, about: in_units(squash(about)), args }
 }
 
 fn squash(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    let mut out = String::with_capacity(text.len());
+    for word in text.split_whitespace() {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(word);
+    }
+    out
 }
 
-fn in_units(text: &str) -> String {
-    ["in schematic units (100 nm)", "in schematic units", "in internal units"].iter().fold(text.to_owned(), |text, phrase| text.replace(phrase, "in nanometres"))
+fn in_units(mut text: String) -> String {
+    for phrase in ["in schematic units (100 nm)", "in schematic units", "in internal units"] {
+        if text.contains(phrase) {
+            text = text.replace(phrase, "in nanometres");
+        }
+    }
+    text
 }
 
 fn default_with_mm(default: &str, unit: Measure) -> String {
@@ -166,7 +178,7 @@ pub fn arg(command: &str, def: &ArgDef) -> DocArg {
     };
     let description = match unit {
         Measure::Mm => squash(def.description).replace("in millimetres", "in nanometres"),
-        _ => in_units(&squash(def.description)),
+        _ => in_units(squash(def.description)),
     };
     let about = match def.default {
         Some(default) => format!("{description} Default {}.", default_with_mm(default, unit)),

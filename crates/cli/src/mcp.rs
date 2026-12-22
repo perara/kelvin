@@ -98,7 +98,7 @@ enum Incoming {
 }
 
 pub fn serve<S: Recover + Send>(session: &mut S, tools: &[Tool<S>], instructions: &str, input: impl BufRead + Send, output: impl Write) -> std::io::Result<()> {
-    let (send, lines) = std::sync::mpsc::channel::<std::io::Result<Incoming>>();
+    let (send, lines) = std::sync::mpsc::sync_channel::<std::io::Result<Incoming>>(2);
     let mut outcome = Ok(());
     std::thread::scope(|scope| {
         let owner = std::thread::current();
@@ -140,9 +140,9 @@ pub fn serve<S: Recover + Send>(session: &mut S, tools: &[Tool<S>], instructions
                 let item = if too_large {
                     Incoming::TooLarge
                 } else {
-                    match std::str::from_utf8(&buffer) {
+                    match String::from_utf8(buffer) {
                         Err(_) => Incoming::InvalidUtf8,
-                        Ok(text) => Incoming::Line(text.to_owned()),
+                        Ok(text) => Incoming::Line(text),
                     }
                 };
                 if send.send(Ok(item)).is_err() {
@@ -152,6 +152,7 @@ pub fn serve<S: Recover + Send>(session: &mut S, tools: &[Tool<S>], instructions
             }
         });
         outcome = run(session, tools, instructions, &lines, output);
+        drop(lines);
     });
     outcome
 }
