@@ -162,7 +162,7 @@ pub(super) struct Layers {
     pub(super) planes: Vec<PcbLayerId>,
     pub(super) vias: bool,
     pub(super) bias: Option<Bias>,
-    pub(super) avoid_pour: Option<i32>,
+    pub(super) avoid_pour: Option<(PcbLayerId, i32)>,
 }
 
 #[derive(Clone, PartialEq)]

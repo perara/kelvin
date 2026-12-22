@@ -27,7 +27,7 @@ use crate::pcb::drc::report::{MarkerLayer, MeasuredBound, Violation};
 use crate::pcb::drc::run::run_tests;
 use crate::pcb::item::{PCB_ARC_T, PCB_PAD_T, PCB_TRACE_T, PCB_VIA_T};
 use crate::pcb::item_bbox::track_bbox;
-use crate::pcb::layer::Lset;
+use crate::pcb::layer::{Lset, PcbLayerId};
 use crate::pcb::shared::Shared;
 use crate::pcb::text_vars;
 use crate::pcb::track::BoardTrack;
@@ -62,7 +62,7 @@ const FILL_REACH: i32 = 5_000_000;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Remedy {
     Elsewhere,
-    AroundPour(i32),
+    AroundPour(PcbLayerId, i32),
     ChangeSide,
     NoVias,
     Refuse,
@@ -145,13 +145,26 @@ fn names(entry: &Entry, items: &[Kiid]) -> bool {
 fn cut_remedy(plan: &Plan, board: &Board, entry: &Entry, net: i32) -> Remedy {
     let [index] = entry.of.as_slice() else { return Remedy::Elsewhere };
     let layers = &plan.layers_for[*index];
-    if !plan.field || !plan.plane_cost || layers.source != layers.target {
+    if !plan.field || !plan.plane_cost {
         return Remedy::Elsewhere;
     }
-    if let [side] = layers.source.as_slice() {
-        if entry.changes.iter().filter_map(written).all(|item| matches!(item, BoardTrack::Track(t) if t.layer == *side && t.net != net)) {
-            return Remedy::AroundPour(net);
+    if let ([source], [target]) = (layers.source.as_slice(), layers.target.as_slice()) {
+        let mut length = [0.0; 2];
+        for item in entry.changes.iter().filter_map(written) {
+            match item {
+                BoardTrack::Track(t) if t.net != net => {
+                    if t.layer != *source && t.layer != *target { continue; }
+                    length[usize::from(t.layer != *source)] += apart(t.start, t.end);
+                }
+                BoardTrack::Via(v) if layers.vias && v.net != net => {}
+                _ => return Remedy::Elsewhere,
+            }
         }
+        let side = if length[0] >= length[1] { *source } else { *target };
+        return Remedy::AroundPour(side, net);
+    }
+    if layers.source != layers.target {
+        return Remedy::Elsewhere;
     }
     let connection = &plan.connections[*index];
     if layers.vias && layers.source.len() == 2 && connection.net != net
