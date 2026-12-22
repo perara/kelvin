@@ -24,7 +24,7 @@ pub(crate) struct SymbolCache(Arc<Mutex<HashMap<PathBuf, (String, Arc<SymbolLib>
 
 impl SymbolCache {
     fn parse(&self, path: &Path, text: String) -> Option<Arc<SymbolLib>> {
-        const LIMIT: usize = 8 * 1024 * 1024;
+        const LIMIT: usize = 12 * 1024 * 1024;
         let entries = || self.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((_, lib)) = entries().get(path).filter(|(previous, _)| *previous == text) {
             return Some(lib.clone());
@@ -33,10 +33,9 @@ impl SymbolCache {
         if text.len() <= LIMIT {
             let mut cache = entries();
             cache.remove(path);
-            if cache.values().map(|(s, _)| s.len()).sum::<usize>() + text.len() > LIMIT {
-                cache.clear();
+            if cache.values().map(|(s, _)| s.len()).sum::<usize>() + text.len() <= LIMIT {
+                cache.insert(path.to_owned(), (text, lib.clone()));
             }
-            cache.insert(path.to_owned(), (text, lib.clone()));
         }
         Some(lib)
     }

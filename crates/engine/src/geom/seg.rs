@@ -297,12 +297,14 @@ impl Seg {
         if seg.a == seg.b {
             return self.squared_distance(seg.a);
         }
-        let overlaps = |a: i32, b: i32, c: i32, d: i32| a.min(b) <= c.max(d) && c.min(d) <= a.max(b);
+        let overlaps = |a: i32, b: i32, c: i32, d: i32| {
+            a.min(b) <= c.max(d) && c.min(d) <= a.max(b) && a.max(b).max(c).max(d).checked_sub(a.min(b).min(c).min(d)).is_some()
+        };
         if self.a.y == self.b.y && seg.a.y == seg.b.y && overlaps(self.a.x, self.b.x, seg.a.x, seg.b.x) {
-            return Self::square(self.a.y - seg.a.y);
+            return Self::square((self.a - seg.a).y);
         }
         if self.a.x == self.b.x && seg.a.x == seg.b.x && overlaps(self.a.y, self.b.y, seg.a.y, seg.b.y) {
-            return Self::square(self.a.x - seg.a.x);
+            return Self::square((self.a - seg.a).x);
         }
         if self.intersects(seg) {
             return 0;
@@ -611,6 +613,9 @@ impl Seg {
 #[test]
 fn parallel_segment_distance_includes_reversed_and_touching_spans() {
     for point in [V2::new, |x, y| V2::new(y, x)] {
+        let low = Seg::new(point(0, i32::MIN), point(1, i32::MIN));
+        let high = Seg::new(point(0, i32::MAX), point(1, i32::MAX));
+        assert_eq!(low.squared_distance_seg(&high), 1);
         let a = Seg::new(point(20, -3), point(0, -3));
         for (x, expected) in [(19, 25), (20, 25), (21, 26)] {
             let b = Seg::new(point(x, 2), point(100, 2));

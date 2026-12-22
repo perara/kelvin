@@ -385,3 +385,21 @@ fn a_length_retry_accounts_for_the_via_back_to_the_target_layer() {
     assert!(!cap.fits(0, (0, 0, 0), (1, 0, 0)));
     assert!(cap.fits(0, (1, 3, 0), (0, 3, 0)));
 }
+
+#[test]
+fn route_cost_table_preserves_turns_and_the_preferred_axis() {
+    let experiment = super::Experiment { direction: 4, turns: 50, ..Default::default() };
+    let horizontal = experiment.step_costs(false);
+    let vertical = experiment.step_costs(true);
+    for (row, turns) in super::TURNS.iter().enumerate() {
+        for (i, &turn) in turns.iter().enumerate() {
+            if turn == super::NO_TURN {
+                assert_eq!((horizontal[row][i], vertical[row][i]), (turn, turn));
+                continue;
+            }
+            let cost = if i % 2 == 0 { super::STEP } else { super::DIAGONAL } + turn + turn / 2;
+            assert_eq!(horizontal[row][i], cost + if i % 4 == 2 { 4 } else { 0 });
+            assert_eq!(vertical[row][i], cost + if i % 4 == 0 { 4 } else { 0 });
+        }
+    }
+}

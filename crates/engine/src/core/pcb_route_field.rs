@@ -62,12 +62,15 @@ pub(super) struct Experiment {
 }
 
 impl Experiment {
-    fn direction_cost(self, layer: PcbLayerId, step: u8) -> u32 {
-        if self.direction == 0 || step % 2 != 0 {
-            return 0;
-        }
-        let vertical = layer == crate::pcb::layer::B_CU || layer.0 > 2 && layer.0 % 4 == 0;
-        if vertical == (DX[step as usize] == 0) { 0 } else { self.direction }
+    fn step_costs(self, vertical: bool) -> [[u32; 8]; 9] {
+        TURNS.map(|row| std::array::from_fn(|i| {
+            let turn = row[i];
+            if turn == NO_TURN {
+                return NO_TURN;
+            }
+            let base = if i % 2 != 0 { DIAGONAL } else if vertical == (DX[i] == 0) { STEP } else { STEP + self.direction };
+            base + turn + turn * self.turns / 100
+        }))
     }
 }
 
@@ -396,11 +399,16 @@ impl Field<'_> {
         self.request.allows.is_none_or(|allows| self.probes(tx, ty).into_iter().all(|at| allows(layer, at)))
     }
 
+    #[inline]
     fn tile(&mut self, layer: u8, tx: i32, ty: i32) -> usize {
         let place = self.track_grid.place(layer, tx, ty);
         if let Some(slot) = self.track_grid.get(place) {
             return slot;
         }
+        self.make_tile(layer, tx, ty, place)
+    }
+
+    fn make_tile(&mut self, layer: u8, tx: i32, ty: i32, place: usize) -> usize {
         let on = self.request.layers[layer as usize];
         let (Fit { width, .. }, mixed) = self.fit(on, tx, ty);
         self.work.rule_border_tiles += usize::from(mixed);
@@ -703,7 +711,7 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
     let (min_x, max_x) = (0.min(goal.0) - reach, 0.max(goal.0) + reach);
     let (min_y, max_y) = (0.min(goal.1) - reach, 0.max(goal.1) + reach);
     let estimate = |layer: u8, x: i32, y: i32| octile(goal.0 - x, goal.1 - y) + if is_target[layer as usize] { 0 } else { via_cost };
-    let priority = |cost: u32, layer: u8, x: i32, y: i32| cost + octile(goal.0 - x, goal.1 - y) * greed / 4 + if is_target[layer as usize] { 0 } else { via_cost };
+    let steps = [request.experiment.step_costs(false), request.experiment.step_costs(true)];
     let layers = request.layers.len();
 
     let place = |x: i32, y: i32| V2::new(request.from.x + x * pitch, request.from.y + y * pitch);
@@ -738,8 +746,9 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
 
     let mut reached = None;
     let mut cut_by_window = false;
-    while let Some(Entry { priority: queued, layer, x, y, .. }) = open.pop() {
-        let cost = queued.saturating_sub(priority(0, layer, x, y));
+    while let Some(Entry { priority: queued, estimate, layer, x, y }) = open.pop() {
+        let change = if is_target[layer as usize] { 0 } else { via_cost };
+        let cost = queued.saturating_sub((estimate - change) * greed / 4 + change);
         let (tile, slot) = field.at(layer, x, y);
         if field.tiles[tile][slot].cost != cost {
             continue;
@@ -759,11 +768,13 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
         let length = cap.as_mut().map_or(0, |cap| cap.settle((layer, x, y), arrived));
         let fits = |to| cap.as_ref().is_none_or(|cap| cap.fits(length, (layer, x, y), to));
         let mut reference = None;
-        let turns = &TURNS[usize::from(arrived.min(8))];
+        let on = request.layers[layer as usize];
+        let vertical = on == crate::pcb::layer::B_CU || on.0 > 2 && on.0 % 4 == 0;
+        let costs = &steps[usize::from(vertical)][usize::from(arrived.min(8))];
         let (lx, ly) = (x.rem_euclid(TILE), y.rem_euclid(TILE));
         for direction in 0..8u8 {
-            let turn = turns[usize::from(direction)];
-            if turn == NO_TURN {
+            let step = costs[usize::from(direction)];
+            if step == NO_TURN {
                 continue;
             }
             let (dx, dy) = (DX[direction as usize], DY[direction as usize]);
@@ -781,12 +792,10 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
                 continue;
             }
             let split = if let Some(plane) = &request.plane {
-                let Some(cost) = plane.step(request.layers[layer as usize], place(x, y), place(nx, ny), &mut reference) else {continue};
+                let Some(cost) = plane.step(on, place(x, y), place(nx, ny), &mut reference) else {continue};
                 cost * STEP
             } else {0};
-            let axis = request.experiment.direction_cost(request.layers[layer as usize], direction);
-            let turn = turn + turn * request.experiment.turns / 100;
-            let next_cost = cost + split + axis + if direction % 2 == 0 { STEP } else { DIAGONAL } + turn + tight(next.slack) + biased(layer, nx, ny) + guarded(layer, nx, ny);
+            let next_cost = cost + split + step + tight(next.slack) + biased(layer, nx, ny) + guarded(layer, nx, ny);
             if next_cost < next.cost {
                 next.cost = next_cost;
                 next.from = direction;
@@ -794,7 +803,7 @@ fn search_at(tool: &mut RouterTool, request: &Request<'_>, strict: bool, closed:
             }
         }
         let far_from_ends = x.abs().max(y.abs()) >= near && (x - goal.0).abs().max((y - goal.1).abs()) >= near;
-        let via_at = via_cell(x, y);
+        let via_at = (x.div_euclid(TILE), y.div_euclid(TILE), slot);
         let via_slack = if request.vias && arrived < 8 && far_from_ends { field.via_slack(via_at) } else { floor - 1 };
         if via_slack >= floor && field.via_allowed(x, y, via_at) {
             let (tx, ty, next_slot) = via_at;
