@@ -15,9 +15,10 @@ const SUPERSCRIPT_BASELINE_OFFSET: f64 = -0.35;
 
 const NEWSTROKE_FONT: &str = include_str!("newstroke_font.txt");
 
+include!(concat!(env!("OUT_DIR"), "/stroke.rs"));
+
 pub struct StrokeFont {
-    entries: Vec<&'static str>,
-    glyphs: Vec<OnceLock<StrokeGlyph>>,
+    pages: [OnceLock<Box<[OnceLock<StrokeGlyph>; PAGE]>>; PAGES.len()],
 }
 
 pub struct TextRun {
@@ -57,24 +58,23 @@ fn load_glyph(entry: &[u8]) -> StrokeGlyph {
 
 impl StrokeFont {
     pub fn default_font() -> &'static StrokeFont {
-        static FONT: OnceLock<StrokeFont> = OnceLock::new();
-        FONT.get_or_init(|| {
-            let entries: Vec<&'static str> = NEWSTROKE_FONT.lines().collect();
-            let glyphs = entries.iter().map(|_| OnceLock::new()).collect();
-            StrokeFont { entries, glyphs }
-        })
+        static FONT: StrokeFont = StrokeFont { pages: [const { OnceLock::new() }; PAGES.len()] };
+        &FONT
     }
 
     pub fn glyph_count(&self) -> usize {
-        self.entries.len()
+        GLYPHS
     }
 
     pub fn glyph(&self, index: usize) -> Option<&StrokeGlyph> {
-        (index < self.entries.len()).then(|| self.loaded(index))
+        (index < GLYPHS).then(|| self.loaded(index))
     }
 
     fn loaded(&self, index: usize) -> &StrokeGlyph {
-        self.glyphs[index].get_or_init(|| load_glyph(self.entries[index].as_bytes()))
+        let page = index / PAGE;
+        let slot = index % PAGE;
+        let glyphs = self.pages[page].get_or_init(|| Box::new([const { OnceLock::new() }; PAGE]));
+        glyphs[slot].get_or_init(|| load_glyph(NEWSTROKE_FONT[PAGES[page]..].lines().nth(slot).unwrap().as_bytes()))
     }
 
     pub fn interline(&self, glyph_height: f64, metrics: &super::attributes::Metrics) -> f64 {
@@ -121,7 +121,7 @@ impl StrokeFont {
                 cursor.x = cursor.x.wrapping_add(ki_round(glyph_size.x * space_width));
             } else {
                 let mut dd = c as i64 - ' ' as i64;
-                if dd < 0 || dd >= self.entries.len() as i64 {
+                if dd < 0 || dd >= GLYPHS as i64 {
                     dd = '?' as i64 - ' ' as i64;
                 }
                 let source = self.loaded(dd as usize);
@@ -139,4 +139,17 @@ impl StrokeFont {
         bounding_box.normalize();
         TextRun { next: V2::new(cursor.x, position.y), bounding_box }
     }
+}
+
+#[test]
+fn paged_strokes_match_the_font_file() {
+    let font = StrokeFont::default_font();
+    assert_eq!(font.glyph_count(), NEWSTROKE_FONT.lines().count());
+    for (index, line) in NEWSTROKE_FONT.lines().enumerate() {
+        let expected = load_glyph(line.as_bytes());
+        let actual = font.glyph(index).unwrap();
+        assert_eq!(actual.strokes, expected.strokes);
+        assert_eq!(actual.bounding_box, expected.bounding_box);
+    }
+    assert!(font.glyph(GLYPHS).is_none());
 }

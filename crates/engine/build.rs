@@ -8,11 +8,15 @@ fn main() {
     println!("cargo:rerun-if-changed=Cargo.toml");
     println!("cargo:rerun-if-env-changed=KELVIN_BUILD_GUARD");
     println!("cargo:rustc-env=KELVIN_ENGINE_SOURCE_HASH={:016x}", source_hash(Path::new("src")));
+    let font = std::fs::read_to_string("src/font/newstroke_font.txt").unwrap();
+    const PAGE: usize = 64;
+    let offsets: Vec<_> = font.lines().step_by(PAGE).map(|line| line.as_ptr() as usize - font.as_ptr() as usize).collect();
+    let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
+    std::fs::write(out.join("stroke.rs"), format!("const PAGE: usize = {PAGE};\nconst GLYPHS: usize = {};\nconst PAGES: &[usize] = &{offsets:?};", font.lines().count())).unwrap();
     let Some(guard) = std::env::var_os("KELVIN_BUILD_GUARD") else { return };
     if !Path::new(&guard).exists() {
         return;
     }
-    let out = PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR"));
     let build_directory = out.ancestors().nth(4).expect("OUT_DIR lies four levels below the build directory");
     let run = Command::new("python").arg(&guard).arg(build_directory).output().expect("the build guard needs python on the path");
     if !run.status.success() {

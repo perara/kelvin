@@ -13,19 +13,14 @@ use super::field::{Field, FieldId, MANDATORY_FIELDS};
 use super::lib_symbol::{LibItem, LibSymbol, Pin, PinAlt, PinOrientation, PinShape, PinType, PowerKind, SymbolLib};
 use super::read::{
     R, Reader, bool_arg, child_lists, convert_to_new_overbar_notation, expect_list, f64_arg, int_arg, iu_arg,
-    maybe_absent_bool, parse_err, parse_fill, parse_header, parse_stroke, raw_arg, string_arg, token, xy_arg,
+    maybe_absent_bool, parse_err, parse_fill, strtol, parse_stroke, raw_arg, string_arg, token, xy_arg,
 };
 use super::shape::{Shape, ShapeKind, calc_arc_center_angle, to_i};
 use super::text::{Text, TextBox, TextBoxLayer};
 use super::{SEXPR_SYMBOL_LIB_FILE_VERSION, SchError};
 
 pub fn parse_symbol_lib(source: &str) -> Result<SymbolLib, SchError> {
-    let root = sexpr::parse(source).map_err(SchError::Syntax)?;
-    if root.name() != "kicad_symbol_lib" {
-        return Err(parse_err(root.span.start, format!("Cannot parse '{}' as a header.", root.name())));
-    }
-    let (version, items) = parse_header(&root, SEXPR_SYMBOL_LIB_FILE_VERSION)?;
-    let mut r = Reader::new(version);
+    let mut r = Reader::new(SEXPR_SYMBOL_LIB_FILE_VERSION);
     let mut version_checked = false;
     let mut check_version = |r: &Reader| {
         if !version_checked && r.version > SEXPR_SYMBOL_LIB_FILE_VERSION {
@@ -34,10 +29,15 @@ pub fn parse_symbol_lib(source: &str) -> Result<SymbolLib, SchError> {
         version_checked = true;
         Ok(())
     };
-    let mut lib = SymbolLib { version, generator_version: String::new(), symbols: Vec::new() };
+    let mut symbols = Vec::new();
     let mut slots: HashMap<String, usize> = HashMap::new();
-    for node in items {
+    let mut first = true;
+    let mut parse = |node: &Node<'_>| -> R<()> {
         let item = expect_list(node)?;
+        if std::mem::take(&mut first) && item.name() == "version" {
+            r.version = strtol(&string_arg(item, 0)?);
+            return Ok(());
+        }
         match item.name() {
             "generator" | "host" => {
                 string_arg(item, 0)?;
@@ -49,14 +49,27 @@ pub fn parse_symbol_lib(source: &str) -> Result<SymbolLib, SchError> {
             "symbol" => {
                 check_version(&r)?;
                 let symbol = parse_lib_symbol(&mut r, item)?;
-                insert_symbol(&mut lib.symbols, &mut slots, symbol);
+                insert_symbol(&mut symbols, &mut slots, symbol);
             }
             _ => return Err(parse_err(item.span.start, "Expecting symbol, generator, or generator_version")),
         }
+        Ok(())
+    };
+    let mut result = Ok(());
+    let root = sexpr::parse_children(source, |head, node| {
+        if result.is_ok() && token(head) == Some("kicad_symbol_lib") {
+            result = parse(node);
+        }
+    }).map_err(SchError::Syntax)?;
+    if root.name() != "kicad_symbol_lib" {
+        return Err(parse_err(root.span.start, format!("Cannot parse '{}' as a header.", root.name())));
     }
-    lib.generator_version = r.generator_version;
-    update_parent_symbol_links(&mut lib.symbols, root.span.start)?;
-    Ok(lib)
+    result?;
+    if first {
+        return Err(parse_err(root.span.start, "Expecting ("));
+    }
+    update_parent_symbol_links(&mut symbols, root.span.start)?;
+    Ok(SymbolLib { version: r.version, generator_version: r.generator_version, symbols })
 }
 
 pub fn insert_symbol(symbols: &mut Vec<LibSymbol>, slots: &mut HashMap<String, usize>, symbol: LibSymbol) {
@@ -719,4 +732,16 @@ fn parse_symbol_text_box(r: &Reader, list: &List<'_>) -> R<TextBox> {
         text_box.margins = [text_box.legacy_text_margin(); 4];
     }
     Ok(text_box)
+}
+
+#[test]
+fn streamed_library_validates_all_entries_and_preserves_syntax_errors() {
+    let source = r#"(kicad_symbol_lib (symbol "Child" (extends "Parent")) (symbol "Parent") (symbol "Parent"))"#;
+    let lib = parse_symbol_lib(source).unwrap();
+    assert_eq!(lib.symbols.len(), 2);
+    assert!(lib.symbols[0].is_derived);
+    for bad in ["(kicad_symbol_lib)", "(kicad_symbol_lib (symbol A) bad)", "(kicad_symbol_lib (symbol A) (symbol B (bad)))"] {
+        assert!(parse_symbol_lib(bad).is_err());
+        assert!(matches!(parse_symbol_lib(&format!("{bad} extra")), Err(SchError::Syntax(_))));
+    }
 }

@@ -56,11 +56,11 @@ pub struct Partial<'a> {
 }
 
 pub fn parse(src: &str) -> Result<List<'_>, ParseError> {
-    parse_with(src, true)
+    parse_with(src, true, |_| {})
 }
 
 pub fn parse_without_comments(src: &str) -> Result<List<'_>, ParseError> {
-    parse_with(src, false)
+    parse_with(src, false, |_| {})
 }
 
 #[derive(Default)]
@@ -69,8 +69,15 @@ struct Unclosed<'a> {
     items: Vec<Node<'a>>,
 }
 
-fn parse_with(src: &str, comments: bool) -> Result<List<'_>, ParseError> {
-    let (list, end) = read(src, &mut Unclosed::default(), comments)?;
+pub(crate) fn parse_children<'a>(src: &'a str, mut visit: impl FnMut(&Node<'a>, &Node<'a>)) -> Result<List<'a>, ParseError> {
+    parse_with(src, true, |items| {
+        visit(&items[0], &items[1]);
+        items.pop();
+    })
+}
+
+fn parse_with<'a>(src: &'a str, comments: bool, consume: impl FnMut(&mut Vec<Node<'a>>)) -> Result<List<'a>, ParseError> {
+    let (list, end) = read(src, &mut Unclosed::default(), comments, consume)?;
     match trailing_content(src, end, comments) {
         Some(error) => Err(error),
         None => Ok(list),
@@ -79,7 +86,7 @@ fn parse_with(src: &str, comments: bool) -> Result<List<'_>, ParseError> {
 
 pub fn parse_partial(src: &str) -> Result<Partial<'_>, ParseError> {
     let mut open = Unclosed::default();
-    match read(src, &mut open, true) {
+    match read(src, &mut open, true, |_| {}) {
         Ok((root, end)) => Ok(Partial { root, unfinished: None, error: trailing_content(src, end, true) }),
         Err(error) => {
             let Unclosed { lists, mut items } = open;
@@ -100,7 +107,7 @@ fn trailing_content(src: &str, end: usize, comments: bool) -> Option<ParseError>
     (rest != src.len()).then_some(ParseError { offset: rest, kind: ParseErrorKind::TrailingContent })
 }
 
-fn read<'a>(src: &'a str, open: &mut Unclosed<'a>, comments: bool) -> Result<(List<'a>, usize), ParseError> {
+fn read<'a>(src: &'a str, open: &mut Unclosed<'a>, comments: bool, mut consume: impl FnMut(&mut Vec<Node<'a>>)) -> Result<(List<'a>, usize), ParseError> {
     let bytes = src.as_bytes();
     let mut pos = skip_blank(bytes, 0, comments);
     if bytes.get(pos) != Some(&b'(') {
@@ -140,6 +147,9 @@ fn read<'a>(src: &'a str, open: &mut Unclosed<'a>, comments: bool) -> Result<(Li
                 open.items.push(Node::Atom(atom));
                 pos = end;
             }
+        }
+        if open.lists.len() == 1 && open.items.len() == 2 {
+            consume(&mut open.items);
         }
     }
 }

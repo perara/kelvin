@@ -112,7 +112,7 @@ pub struct Renderer {
     tri_pipelines: [wgpu::RenderPipeline; 4],
     tint_pipelines: [wgpu::RenderPipeline; 2],
     composite_shader: wgpu::ShaderModule,
-    composite_pipelines: Vec<(wgpu::TextureFormat, [wgpu::RenderPipeline; 2])>,
+    composite_pipelines: Vec<((wgpu::TextureFormat, bool), wgpu::RenderPipeline)>,
     view: wgpu::Buffer,
     moved: wgpu::Buffer,
     moved_by: [i32; 2],
@@ -680,19 +680,16 @@ impl Renderer {
     }
 
     pub fn prepare_targets(&mut self, device: &wgpu::Device, format: wgpu::TextureFormat) {
-        if self.composite_pipelines.iter().any(|(f, _)| *f == format) {
-            return;
-        }
+        let key = (format, self.more_coverage.is_some());
         let (composite, board) = std::thread::scope(|s| {
-            let one = s.spawn(|| self.composite_pipeline(device, format, false));
-            let two = s.spawn(|| self.composite_pipeline(device, format, true));
-            let board = s.spawn(|| self.board_pipeline(device, format));
-            ([joined(one), joined(two)], joined(board))
+            let composite = (!self.composite_pipelines.iter().any(|(k, _)| *k == key))
+                .then(|| s.spawn(|| self.composite_pipeline(device, format, key.1)));
+            let board = (!self.board_pipelines.iter().any(|(f, _)| *f == format))
+                .then(|| self.board_pipeline(device, format));
+            (composite.map(joined), board)
         });
-        self.composite_pipelines.push((format, composite));
-        if !self.board_pipelines.iter().any(|(f, _)| *f == format) {
-            self.board_pipelines.push((format, board));
-        }
+        self.composite_pipelines.extend(composite.map(|pipeline| (key, pipeline)));
+        self.board_pipelines.extend(board.map(|pipeline| (format, pipeline)));
     }
 
     pub fn composite(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, pass: &mut wgpu::RenderPass<'_>, target: CompositeTarget, rect: [f32; 4]) {
@@ -769,11 +766,12 @@ impl Renderer {
     }
 
     fn draw_composite(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, pass: &mut wgpu::RenderPass<'_>, target: CompositeTarget, rect: [f32; 4], layers: u32) {
-        if !self.composite_pipelines.iter().any(|(f, _)| *f == target.format) {
-            let pipelines = [false, true].map(|two| self.composite_pipeline(device, target.format, two));
-            self.composite_pipelines.push((target.format, pipelines));
-        }
         let (Some(coverage), Some(paint), Some(lit)) = (&self.coverage, &self.paint, &self.lit) else { return };
+        let key = (target.format, self.more_coverage.is_some());
+        let index = self.composite_pipelines.iter().position(|(k, _)| *k == key).unwrap_or_else(|| {
+            self.composite_pipelines.push((key, self.composite_pipeline(device, key.0, key.1)));
+            self.composite_pipelines.len() - 1
+        });
         if self.composite_bind.is_none() {
             self.composite_bind = Some(device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("kelvin composite"),
@@ -796,8 +794,7 @@ impl Renderer {
             }));
         }
         let offset = u64::from(self.place(queue, target, rect, layers));
-        let pipelines = &self.composite_pipelines.iter().find(|(f, _)| *f == target.format).expect("pipeline made above").1;
-        pass.set_pipeline(&pipelines[usize::from(self.more_coverage.is_some())]);
+        pass.set_pipeline(&self.composite_pipelines[index].1);
         pass.set_bind_group(0, self.composite_bind.as_ref(), &[offset as u32]);
         pass.draw(0..4, 0..1);
     }
